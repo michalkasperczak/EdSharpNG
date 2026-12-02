@@ -107,7 +107,7 @@ public static class OpisyPolecen
         Dodaj(d, "Assign Numbered File", "Przypisuje bieżący plik do cyfry");
         Dodaj(d, "New", "Otwiera nowe okno edycji");
         Dodaj(d, "New from Clipboard", "Otwiera nowe okno edycji z tekstem ze schowka");
-        Dodaj(d, "Open", "Otwiera plik");
+        Dodaj(d, "Open", "Otwiera plik; zachowanie dla HTML wybierasz w Ustawieniach (Ctrl+przecinek)");
         Dodaj(d, "Open Again", "Ponownie wczytuje bieżący plik z dysku");
         Dodaj(d, "Properties", "Wyświetla okno właściwości Windows bieżącego pliku");
         Dodaj(d, "Save", "Zapisuje plik");

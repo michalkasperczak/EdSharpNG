@@ -1204,6 +1204,26 @@ public class LbcDialog : IDisposable
         return addInputBox(sLabel, sValue, null);
     }
 
+    public Button addActionButton(string sLabel, string sTip, EventHandler onClick)
+    {
+        Button btn = new Button();
+        btn.Text = sLabel;
+        btn.UseMnemonic = true;
+        btn.AccessibleName = cleanLabel(sLabel);
+        btn.AutoSize = true;
+        btn.MinimumSize = new Size(120, DefaultLineHeight);
+        btn.TabIndex = iTabIndex++;
+        btn.Margin = new Padding(0, 0, 0, DefaultRowGap);
+        btn.GotFocus += handleGotFocus;
+        btn.Click += onClick;
+        queueAccessKey(btn, sLabel);
+        registerWidget(btn, "Button", btn.AccessibleName);
+        if (!string.IsNullOrEmpty(sTip)) dFocusTips[btn] = sTip;
+        pnlStack.Controls.Add(btn);
+        if (ctlFirstFocusable == null) ctlFirstFocusable = btn;
+        return btn;
+    }
+
     // addFolderBox: a labeled folder path together with a real Browse button.
     // The caller owns persistence: cancelling the native folder picker only
     // leaves the existing TextBox value in place.

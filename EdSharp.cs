@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.137";
+public const string VersionString = "5.0.138";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -272,7 +272,7 @@ if (File.Exists(App.SpeechLog)) File.Delete(App.SpeechLog);
 App.ErrorLog = Path.Combine(App.DataDir, "EdSharpNG-diagnostics-safe-v2.log");
 Util.LogDiagnostic("start", "");
 App.ExtraSpeech = (App.ReadOption("E&xtraSpeech", "Y").ToLower().Substring(0, 1) == "n") ? false : true;
-App.IndentChange = App.ReadOption("E&xtraSpeech", "Y").Contains("-") ? false : true;
+App.OdswiezOdczytZmianWciecia();
 
 InitNetSdk();
 InitJFW();
@@ -666,6 +666,11 @@ string sSection = "Options";
 return ReadValue(sSection, sKey, sDefault);
 } // ReadOption method
 
+internal static void OdswiezOdczytZmianWciecia() {
+App.IndentChange = Ustawienia.CzyWlaczone(App.ReadOption("AnnounceIndentChanges",
+Ustawienia.Kanoniczne(!App.ReadOption("E&xtraSpeech", "Y").Contains("-"))));
+}
+
 public static string ReadValue(string sSection, string sKey, string sDefault) {
 return Ini.ReadValue(App.IniFile, sSection, sKey, sDefault);
 } // ReadValue method
@@ -993,26 +998,7 @@ rtb.Multiline = true;
 rtb.TextChanged += delegate(object o, EventArgs e) {try {this.TextRevision++;} catch {}};
 
 string sFont = App.ReadOption("FontDefault", "");
-if (sFont.Length > 0) {
-string[] a = sFont.Split(',');
-List<string> list = new List<string>(a);
-int iCount = list.Count;
-string sColor = list[iCount - 1];
-try {
-sColor = sColor.Split('=')[1];
-rtb.ForeColor = Util.String2Color(sColor);
-}
-catch {}
-
-list.RemoveAt(iCount - 1);
-a = list.ToArray();
-sFont = String.Join(",", a);
-try {
-//sFont = "Arial Unicode MS";
-rtb.Font = Util.String2Font(sFont);
-}
-catch {}
-}
+Ustawienia.ZastosujCzcionke(rtb, sFont);
 
 string s = App.ReadOption("WordWrap", "Y").Trim().ToUpper();
 if (s == "N" || s == "NO") rtb.SetWrap(false);
@@ -1260,12 +1246,23 @@ public Encoding GetYieldEncoding() {
 // path auto-detect and the save path default to UTF-8 with BOM (utf8b).
 // Friendly names are recognized in addition to a numeric code page or any
 // .NET encoding name.
-Encoding en = null;
 string sEncoding = App.ReadOption("YieldEncoding", "").Trim();
+try {
+Encoding en = ResolveYieldEncoding(sEncoding);
+if (sEncoding.Replace("-", "").Replace("_", "").Equals("utf8n", StringComparison.OrdinalIgnoreCase)) this.IsUnixLineBreak = true;
+return en;
+}
+catch (Exception ex) {
+Dialog.Show(JezykInterfejsu.Wybierz("Error", "Błąd"), ex.Message);
+return new UTF8Encoding(true);
+}
+} // GetYieldEncoding method
+
+internal static Encoding ResolveYieldEncoding(string sEncoding) {
+Encoding en = null;
 string sKey = sEncoding.Replace("-", "").Replace("_", "").ToLower();
 if (sKey == "utf8n") {
 en = new UTF8Encoding(false);
-this.IsUnixLineBreak = true;
 }
 else if (sKey == "utf8b" || sKey == "utf8") en = new UTF8Encoding(true);
 else if (sKey == "utf16" || sKey == "utf16le" || sKey == "unicode") en = Encoding.Unicode;
@@ -1280,17 +1277,11 @@ else if (sKey == "mazovia" || sKey == "cp667" || sKey == "667" || sKey == "maz")
 else if (sKey == "latin2" || sKey == "latinii" || sKey == "cp852" || sKey == "dos852" || sKey == "852") en = Encoding.GetEncoding(852);
 else if (sKey == "cp1250" || sKey == "windows1250" || sKey == "win1250" || sKey == "1250") en = Encoding.GetEncoding(1250);
 else if (sEncoding.Length > 0 ) {
-try {
 if (Util.IsNumeric(sEncoding)) en = Encoding.GetEncoding(Int32.Parse(sEncoding));
 else en = Encoding.GetEncoding(sEncoding);
 }
-catch (Exception ex) {
-Dialog.Show(JezykInterfejsu.Wybierz("Error", "Błąd"), ex.Message);
-en = new UTF8Encoding(true);
-}
-}
 return en;
-} // GetYieldEncoding method
+} // ResolveYieldEncoding method
 
 public void LoadTextOrRtfFile(string sFile) {
 bool bLiteral = false;
@@ -3208,8 +3199,14 @@ else sTime = (sTimeFormat.Length > 0) ? dt.ToString(sTimeFormat) : dt.ToShortTim
 public string ReplaceTokens(string sText) {
 string[] aTokens = App.ReadSectionKeys("Tokens");
 foreach (string sToken in aTokens) {
-if (sText.IndexOf(sToken) == -1) continue;
+string sMarker = "%" + sToken + "%";
+if (sText.IndexOf(sMarker, StringComparison.Ordinal) == -1) continue;
 string s = App.ReadValue("Tokens", sToken, "");
+string sLiteral;
+if (Ustawienia.OdczytajDoslownyZnacznik(s, out sLiteral)) {
+sText = sText.Replace(sMarker, sLiteral);
+continue;
+}
 string sDir, sError;
 if (!TryGetSnippetDir(out sDir, out sError)) {
 AddMessage(sError, true);
@@ -3230,7 +3227,7 @@ if (sFile.Length > 0 && File.Exists(sFile)) s = Util.File2String(sFile);
 // tokeny pisane w jednej linii pliku ustawien dalej dzialaly.
 string sResult = Wyrazenia.Rozwin(s);
 if (sResult == null) sResult = "";
-sText = sText.Replace("%" + sToken + "%",sResult);
+sText = sText.Replace(sMarker, sResult);
 }
 
 return sText;
@@ -3419,32 +3416,48 @@ foreach (string sBinaryFormat in sBinaryFormats.Split(' ')) if (sExt == sBinaryF
 return 0;
 } // GetViewLevel method
 
-// Czy Control+O ma dla tego pliku proponowac konwersje?
-//
-// Control+O jest od 13.09.2026 JEDYNYM otwieraniem, wiec musi samo rozpoznac,
-// kiedy surowa tresc jest nieczytelna.  Pytanie "czy w sekcji Import jest
-// jakikolwiek konwerter" NIE nadaje sie na to kryterium i zostalo odrzucone po
-// przeczytaniu tabeli: konwertery istnieja tez dla .md, .rst i .tex, czyli dla
-// formatow, ktore Kasperczak chce otwierac wprost ("pliki tekstowe otworzy jako
-// pliki tekstowe, tak samo Markdown i podobne").
-//
-// Dlatego polityke bierzemy z GetViewLevel - tego samego miejsca, ktore decyduje
-// o otwieraniu z Eksploratora.  Jedno zrodlo znaczy, ze ten sam plik zachowa sie
-// identycznie niezaleznie od drogi wejscia, i ze wpis ViewLevels uzytkownika
-// dziala takze tutaj.
-//
-// Grupa HTML dochodzi ponad to: GetViewLevel traktuje ja jako tekst (bo znaczniki
-// sa czytelne), ale Kasperczak chce tu wyboru wprost - "przy okazji HTML zapyta,
-// ktory plik".  Ma to sens, bo dla .html tabela oferuje kilka sensownych wyjsc:
-// Markdown, czysty tekst, Tidy.  Jawny wpis ViewLevels nadal wygrywa, wiec
-// "html:0" wylacza to pytanie.
+// Dla HTML decyzję podejmuje OpenSelectedFile. Pozostałe rozszerzenia
+// zachowują reguły ViewLevels i dotychczasową tabelę importu.
 public bool OfferConversionOnOpen(string sFile) {
-string sExt = Path.GetExtension(sFile).ToLower().TrimStart('.');
-if (sExt.Length == 0) return false;
-if (GetViewLevel(sFile) == 1) return true;
-if (App.ReadOption("ViewLevels", "").ToLower().Contains(sExt + ":0")) return false;
-return sExt == "htm" || sExt == "html" || sExt == "xhtml";
+return GetViewLevel(sFile) == 1;
 } // OfferConversionOnOpen method
+
+public void OpenSelectedFile(string sFile) {
+string sExt = ZapisFormatow.Rozszerzenie(sFile);
+if (!Ustawienia.CzyHtml(sExt)) {
+OpenOrActivateWindow(sFile, OfferConversionOnOpen(sFile) ? 2 : 0);
+return;
+}
+// Ponowny wybór już otwartego pliku przywraca istniejące okno, również po imporcie.
+string sActual = Util.GetLfn(sFile);
+foreach (MdiChild child in MdiChildren) {
+if (!Util.Equiv(child.File, sActual) && !Util.Equiv(child.IdentityPath, sActual)) continue;
+OpenOrActivateWindow(sFile, 0);
+return;
+}
+string sMode = Ustawienia.TrybOtwieraniaHtml(App.ReadOption(Ustawienia.KluczHtml, ""), App.ReadOption("ViewLevels", ""), sExt);
+if (sMode == "legacy-import") {
+OpenOrActivateWindow(sFile, 2);
+return;
+}
+if (sMode == "ask") {
+string[] aActions = { "source", "md" };
+string[] aLabels = { JezykInterfejsu.Tekst("Open HTML source with tags"), JezykInterfejsu.Wybierz("Import to Markdown", "Importuj do Markdown") };
+sMode = Dialog.Pick(JezykInterfejsu.Wybierz("Open HTML File", "Otwórz plik HTML"), aActions, aLabels, false, 0);
+}
+if (sMode == "source") OpenOrActivateWindow(sFile, 0);
+else if (sMode == "md") {
+// Starsze profile nie muszą mieć wpisu xhtml2md ani htm2md. Pandoc
+// odczytuje wszystkie trzy rozszerzenia tym samym czytnikiem HTML.
+string sKey = sExt + "2md";
+if (Ini.ReadValue(App.IniFile, "Import", sKey, "").Length == 0) sKey = "html2md";
+if (Ini.ReadValue(App.IniFile, "Import", sKey, "").Length == 0) {
+AddMessage(JezykInterfejsu.Wybierz("HTML was not imported: no Markdown converter is configured.", "Nie zaimportowano HTML: nie skonfigurowano konwertera do Markdown."), true);
+return;
+}
+OpenOrActivateWindow(sFile, 2, "", "", sKey, true);
+}
+} // OpenSelectedFile method
 
 // Docelowy format konwersji dla bogatego dokumentu: Markdown, bez pytania.
 //
@@ -3860,22 +3873,8 @@ return;
 // schowana pod drugim, mniej oczywistym skrotem.  Jego slowa: "usunac osobna
 // pozycje i zostawic Control+O jako uniwersalne otwieranie".
 //
-// Zachowanie po zmianie, w kolejnosci sprawdzania:
-//   .rtf                  -> lista wariantow wyzej (bez zmian),
-//   dokument lub HTML     -> tabela Import (przy jednym wariancie bierze go bez
-//                            pytania, przy kilku pyta: .html da Markdown, tekst,
-//                            Tidy; .pdf ma jeden konwerter, wiec nie pyta),
-//   pozostale             -> surowo, natychmiast, bez pytania.
-// Pliki tekstowe, Markdown, reStructuredText i zrodla otwieraja sie tak jak dotad,
-// mimo ze konwertery dla nich istnieja - decyduje polityka, nie obecnosc
-// konwertera.  Patrz komentarz przy OfferConversionOnOpen.
-//
-// iConvert = 2 znaczy "przepusc przez tabele Import".  Domyslny cel konwersji
-// (Markdown dla bogatych dokumentow) wstawia PreferredImportKey wewnatrz
-// OpenOrActivateWindow - wspolnie dla wszystkich drog wejscia, wiec tutaj
-// rozstrzygamy tylko, CZY ta droga ma sens.
-if (iConvert == 0 && OfferConversionOnOpen(sFile)) iConvert = 2;
-OpenOrActivateWindow(sFile, iConvert);
+if (iConvert == iOpenRichText) OpenOrActivateWindow(sFile, iConvert);
+else OpenSelectedFile(sFile);
 }
 
 if (menuItem == menuFileOpenAgain) {
@@ -8590,28 +8589,36 @@ dlg.addLabel(JezykInterfejsu.Tekst("Settings apply to the whole program.  Change
 // latwo przestawic indeksy.
 Dictionary<string, Control> dPola = new Dictionary<string, Control>();
 Dictionary<string, string> dPrzed = new Dictionary<string, string>();
+Dictionary<string, decimal> dLiczbyPrzed = new Dictionary<string, decimal>();
+string sRegulyPrzed = App.ReadOption(Ustawienia.KluczRegul, "");
+string sReguly = sRegulyPrzed;
+string sCzcionkaPrzed = App.ReadOption(Ustawienia.KluczCzcionki, "");
+string sCzcionka = sCzcionkaPrzed;
+List<KeyValuePair<string, string>> lZnacznikiPrzed = null, lZnaczniki = null;
 bool bNaglowekZaawansowanych = false;
 
 foreach (Opcja o in lOpcje) {
 if (Ustawienia.Pomijany(o.Klucz)) continue;
-string sTeraz = App.ReadOption(o.Klucz, o.Domyslna);
+string sTeraz = Ustawienia.Odczytaj(o);
 dPrzed[o.Klucz] = sTeraz;
 
 if (o.Zaawansowana && !bNaglowekZaawansowanych) {
 dlg.addSeparator();
-dlg.addLabel(JezykInterfejsu.Tekst("For building and running code"));
+dlg.addLabel(JezykInterfejsu.Wybierz("Advanced settings", "Ustawienia zaawansowane"));
 bNaglowekZaawansowanych = true;
 }
 
 if (o.Rodzaj == "przelacznik") {
-dPola[o.Klucz] = dlg.addCheckBox(o.Etykieta, Ustawienia.CzyWlaczone(sTeraz), o.Podpowiedz);
+dPola[o.Klucz] = dlg.addCheckBox(o.Etykieta, Ustawienia.StanPola(o, sTeraz), o.Podpowiedz);
 }
 else if (o.Rodzaj == "liczba") {
 int iWartosc;
 if (!Int32.TryParse((sTeraz ?? "").Trim().Trim('"'), out iWartosc)) {
 try { iWartosc = Int32.Parse(o.Domyslna); } catch { iWartosc = o.Min; }
 }
-dPola[o.Klucz] = dlg.addNumericUpDown(o.Etykieta, iWartosc, o.Min, o.Max, o.Podpowiedz);
+NumericUpDown number = dlg.addNumericUpDown(o.Etykieta, iWartosc, o.Min, o.Max, o.Podpowiedz);
+dPola[o.Klucz] = number;
+dLiczbyPrzed[o.Klucz] = number.Value;
 }
 else if (o.Rodzaj == "lista") {
 // WARTOSC, KTOREJ NIE MA NA LISCIE, NIE MOZE ZNIKNAC.  Kto wpisal w
@@ -8633,6 +8640,12 @@ ComboBox cb = dlg.addComboPickBox(o.Etykieta, lNazwy, lNazwy[iPoz], o.Podpowiedz
 // tekst w pliku, a druga petla musi umiec przetlumaczyc jedno na drugie.
 cb.Tag = lWartosci.ToArray();
 dPola[o.Klucz] = cb;
+if (o.WlasnyPrzycisk != null) dlg.addActionButton(JezykInterfejsu.Tekst(o.WlasnyPrzycisk), o.Podpowiedz,
+delegate { Ustawienia.ZmienWlasnaWartosc(dlg.form, o, cb); });
+if (o.Klucz == Ustawienia.KluczHtml) dlg.addActionButton(
+JezykInterfejsu.Wybierz("Opening rules by extension…", "Reguły otwierania według rozszerzenia…"),
+JezykInterfejsu.Wybierz("Add, change or remove rules for specific file extensions.", "Dodaj, zmień lub usuń reguły dla wybranych rozszerzeń plików."),
+delegate { sReguly = Ustawienia.EdytujReguly(dlg.form, sReguly); });
 }
 else if (o.Rodzaj == "folder") {
 TextBox tbFolder = null;
@@ -8654,6 +8667,13 @@ else {
 dPola[o.Klucz] = dlg.addInputBox(o.Etykieta, sTeraz ?? "", o.Podpowiedz);
 }
 }
+
+dlg.addActionButton(Ustawienia.NazwaUstawieniaCzcionki() + "…", null,
+delegate { sCzcionka = Ustawienia.EdytujCzcionke(dlg.form, sCzcionka); });
+dlg.addActionButton(Ustawienia.NazwaUstawieniaZnacznikow() + "…", null, delegate {
+if (lZnacznikiPrzed == null) lZnaczniki = lZnacznikiPrzed = Ustawienia.OdczytajZnaczniki();
+lZnaczniki = Ustawienia.EdytujZnaczniki(dlg.form, lZnaczniki, lZnacznikiPrzed);
+});
 
 if (dPola.ContainsKey(sInitialOption)) dlg.setInitialFocus(dPola[sInitialOption]);
 // LbcDialog creates its standard Help button while opening.  This form owns
@@ -8677,8 +8697,8 @@ button.Text = JezykInterfejsu.Tekst("&Browse...");
 }
 }
 };
-string sPrzycisk = dlg.runWithButtons(new string[] {JezykInterfejsu.Tekst("OK"), JezykInterfejsu.Tekst("Cancel"), JezykInterfejsu.Tekst("&Restore defaults"), JezykInterfejsu.Tekst("&Edit file")});
-if (sPrzycisk.Length == 0 || string.Equals(sPrzycisk, JezykInterfejsu.Tekst("Cancel"), StringComparison.OrdinalIgnoreCase)) { dlg.Dispose(); return; }
+string sPrzycisk = dlg.runWithButtons(new string[] {"OK", "Cancel", JezykInterfejsu.Tekst("&Restore defaults"), JezykInterfejsu.Tekst("&Edit file")});
+if (sPrzycisk.Length == 0 || string.Equals(sPrzycisk, "Cancel", StringComparison.OrdinalIgnoreCase)) { dlg.Dispose(); return; }
 
 if (sPrzycisk.IndexOf(JezykInterfejsu.Tekst("&Edit file").Replace("&", ""), StringComparison.OrdinalIgnoreCase) >= 0) {
 dlg.Dispose();
@@ -8690,19 +8710,25 @@ return;
 
 if (sPrzycisk.IndexOf(JezykInterfejsu.Tekst("&Restore defaults").Replace("&", ""), StringComparison.OrdinalIgnoreCase) >= 0) {
 dlg.Dispose();
-if (Dialog.Confirm(JezykInterfejsu.Tekst("Confirm"), JezykInterfejsu.Tekst("Restore every setting in this window to its default?"), "N") != "Y") return;
+if (Dialog.Confirm(JezykInterfejsu.Tekst("Confirm"), JezykInterfejsu.Wybierz("Restore settings to their defaults? File opening rules and text tokens will be kept.", "Przywrócić domyślne ustawienia? Reguły otwierania plików i znaczniki tekstowe zostaną zachowane."), "N") != "Y") return;
 int iPrzywrocone = 0;
 bool bJezykPrzywrocony = false;
 List<string> lNieprzywrocone = new List<string>();
 foreach (Opcja o in lOpcje) {
 if (Ustawienia.Pomijany(o.Klucz)) continue;
-if (App.ReadOption(o.Klucz, o.Domyslna) == o.Domyslna) continue;
+// Missing HTML setting can still inherit ViewLevels instead of the factory default.
+if ((o.Klucz == Ustawienia.KluczHtml ? App.ReadOption(o.Klucz, "") : Ustawienia.Odczytaj(o)) == o.Domyslna) continue;
 if (App.WriteOption(o.Klucz, o.Domyslna)) {
 iPrzywrocone++;
 if (o.Klucz == "InterfaceLanguage") bJezykPrzywrocony = true;
 }
 else lNieprzywrocone.Add(o.Etykieta.Replace("&", ""));
 }
+if (sCzcionkaPrzed.Length > 0) {
+if (App.WriteOption(Ustawienia.KluczCzcionki, "") && App.ReadOption(Ustawienia.KluczCzcionki, "") == "") iPrzywrocone++;
+else lNieprzywrocone.Add(Ustawienia.NazwaUstawieniaCzcionki());
+}
+App.OdswiezOdczytZmianWciecia();
 RefreshOriginalDocumentTitles();
 string sRestartJezyka = bJezykPrzywrocony ? " " + JezykInterfejsu.Tekst("Interface language saved. It will change after the next start.") : "";
 if (lNieprzywrocone.Count > 0) AddMessage(JezykInterfejsu.Wybierz((iPrzywrocone > 0 ? iPrzywrocone + " settings restored. " : "") + "Could not restore default settings: " + string.Join(", ", lNieprzywrocone.ToArray()) + ". Check access to the settings file.", (iPrzywrocone > 0 ? "Przywrócono ustawień: " + iPrzywrocone + ". " : "") + "Nie zapisano ustawień domyślnych: " + string.Join(", ", lNieprzywrocone.ToArray()) + ". Sprawdź dostęp do pliku ustawień.") + sRestartJezyka, true);
@@ -8718,8 +8744,16 @@ foreach (Opcja o in lOpcje) {
 if (!dPola.ContainsKey(o.Klucz)) continue;
 Control ctl = dPola[o.Klucz];
 string sNowa;
-if (ctl is CheckBox) sNowa = Ustawienia.Kanoniczne(((CheckBox) ctl).Checked);
-else if (ctl is NumericUpDown) sNowa = ((int) ((NumericUpDown) ctl).Value).ToString();
+if (ctl is CheckBox) {
+bool enabled = ((CheckBox) ctl).Checked;
+if (Ustawienia.StanPola(o, dPrzed[o.Klucz]) == enabled) continue;
+sNowa = o.Klucz == "DialogSpeechDelayMs" ? (enabled ? o.Domyslna : "0") : Ustawienia.Kanoniczne(enabled);
+}
+else if (ctl is NumericUpDown) {
+decimal number = ((NumericUpDown) ctl).Value;
+if (number == dLiczbyPrzed[o.Klucz]) continue;
+sNowa = ((int) number).ToString(CultureInfo.InvariantCulture);
+}
 else if (ctl is ComboBox) {
 ComboBox cb = (ComboBox) ctl;
 string[] aWartosci = cb.Tag as string[];
@@ -8735,18 +8769,37 @@ continue;
 }
 
 string sStara = dPrzed.ContainsKey(o.Klucz) ? dPrzed[o.Klucz] : null;
-// Przelacznik porownuje sie po ZNACZENIU, nie po tekscie: kto ma w pliku
-// "yes", a w oknie nie ruszyl pola, nie moze dostac zapisu "Y".
-if (ctl is CheckBox) {
-if (Ustawienia.CzyWlaczone(sStara) == ((CheckBox) ctl).Checked) continue;
-}
-else if (sNowa == sStara) continue;
+if (sNowa == sStara) continue;
 
 if (App.WriteOption(o.Klucz, sNowa)) {
 iZmienione++;
 if (o.Klucz == "InterfaceLanguage") bJezykZapisany = true;
 }
 else lNiezapisane.Add(o.Etykieta.Replace("&", ""));
+}
+if (sReguly != sRegulyPrzed) {
+if (App.WriteOption(Ustawienia.KluczRegul, sReguly)) iZmienione++;
+else lNiezapisane.Add(JezykInterfejsu.Wybierz("File opening rules", "Reguły otwierania plików"));
+}
+if (sCzcionka != sCzcionkaPrzed) {
+if (App.WriteOption(Ustawienia.KluczCzcionki, sCzcionka) && App.ReadOption(Ustawienia.KluczCzcionki, "") == sCzcionka) iZmienione++;
+else lNiezapisane.Add(Ustawienia.NazwaUstawieniaCzcionki());
+}
+if (lZnaczniki != null) {
+Dictionary<string, string> originals = new Dictionary<string, string>(StringComparer.Ordinal);
+foreach (var entry in lZnacznikiPrzed) originals.Add(entry.Key, entry.Value);
+foreach (var entry in lZnaczniki) {
+string before;
+if (!originals.TryGetValue(entry.Key, out before) || before != entry.Value) {
+if (Ustawienia.ZapiszZnacznik(entry.Key, entry.Value)) iZmienione++;
+else lNiezapisane.Add("%" + entry.Key + "%");
+}
+originals.Remove(entry.Key);
+}
+foreach (var key in originals.Keys) {
+if (Ustawienia.ZapiszZnacznik(key, null)) iZmienione++;
+else lNiezapisane.Add("%" + key + "%");
+}
 }
 dlg.Dispose();
 
@@ -8758,6 +8811,7 @@ dlg.Dispose();
 // zamknieciu okna ustawien fokus jeszcze do niego nie wrocil, wiec
 // potwierdzenie zapisu przepadalo.  Zgloszenie Michala 13.09.2026: "Settings.
 // Enter zapisuje chyba, ale nie mowi Saved".
+App.OdswiezOdczytZmianWciecia();
 RefreshOriginalDocumentTitles();
 string sRestartJezykaPoZapisie = bJezykZapisany ? " " + JezykInterfejsu.Tekst("Interface language saved. It will change after the next start.") : "";
 if (lNiezapisane.Count > 0) AddMessage(JezykInterfejsu.Wybierz((iZmienione > 0 ? iZmienione + " settings saved. " : "") + "Could not save: " + string.Join(", ", lNiezapisane.ToArray()) + ". Check access to the settings file.", (iZmienione > 0 ? "Zapisano ustawień: " + iZmienione + ". " : "") + "Nie zapisano ustawień: " + string.Join(", ", lNiezapisane.ToArray()) + ". Sprawdź dostęp do pliku ustawień.") + sRestartJezykaPoZapisie, true);
@@ -9341,6 +9395,10 @@ OpenOrActivateWindow(sFile, iConvert, sLine, sColumn, "");
 } // OpenOrActivateWindow method
 
 public void OpenOrActivateWindow(string sFile, int iConvert, string sLine, string sColumn, string sForceImport) {
+OpenOrActivateWindow(sFile, iConvert, sLine, sColumn, sForceImport, false);
+}
+
+private void OpenOrActivateWindow(string sFile, int iConvert, string sLine, string sColumn, string sForceImport, bool bRequireConversion) {
 string sText;
 sFile = Util.Unquote(sFile);
 if (!File.Exists(sFile)) {
@@ -9387,7 +9445,7 @@ else {
 if (sForceImport == sAskImport) sForceImport = "";
 else if (sForceImport.Length == 0) sForceImport = PreferredImportKey(sFile);
 // Dialog.Show("iConvert " + iConvert, "sTargetExt " + sTargetExt);
-sText = COM.ConvertFile2String(sFile, ref iConvert, ref sTargetExt, false, sForceImport);
+sText = COM.ConvertFile2String(sFile, ref iConvert, ref sTargetExt, false, sForceImport, bRequireConversion);
 // Dialog.Show("iConvert " + iConvert, "sTargetExt " + sTargetExt);
 
 // ODMOWA OTWARCIA ma pierwszenstwo przed otwarciem surowym.  Gdy konwerter
@@ -9400,6 +9458,10 @@ COM.OdmowaOtwarcia = false;
 return;
 }
 
+if (bRequireConversion && (iConvert <= 0 || sTargetExt != "md" || sText.Trim().Length == 0)) {
+AddMessage(JezykInterfejsu.Wybierz("HTML was not imported to Markdown. The file was not opened.", "Nie udało się zaimportować HTML do Markdown. Plik nie został otwarty."), true);
+return;
+}
 if (iConvert >= 1 && sText.Trim().Length == 0) {
 // KONWERSJA SIE NIE UDALA -> OTWIERAMY SUROWO, a nie zostawiamy uzytkownika
 // z niczym (13.09.2026).  Do tej pory bylo tu "No text!" i return, czyli
@@ -20637,10 +20699,7 @@ catch (Exception ex) { Dialog.Show(JezykInterfejsu.Wybierz("Error", "Błąd"), e
 // wypadek gdyby ktos wolal zachowanie systemowe.
 static bool UzyjWlasnychOkien() {
 try {
-string sDelay = App.ReadOption("DialogSpeechDelayMs", "400").Trim();
-int iDelay;
-if (!Int32.TryParse(sDelay, out iDelay)) return true;
-return iDelay != 0;
+return Ustawienia.UzywajDostepnychOkien(App.ReadOption("DialogSpeechDelayMs", "400"));
 }
 catch { return true; }
 } // UzyjWlasnychOkien method
@@ -21682,6 +21741,10 @@ return false;
 }
 
 public static string ConvertFile2String(string sSource, ref int iConvert, ref string sTargetExt, bool bTextOnly, string sForceImport) {
+return ConvertFile2String(sSource, ref iConvert, ref sTargetExt, bTextOnly, sForceImport, false);
+}
+
+internal static string ConvertFile2String(string sSource, ref int iConvert, ref string sTargetExt, bool bTextOnly, string sForceImport, bool bRequireConversion) {
 string sText = "";
 OdmowaOtwarcia = false;
 if (iConvert == 0) sText = Util.File2String(sSource);
@@ -21711,7 +21774,8 @@ Array.Sort(aDisplay, aResults);
 // Solve TextConvert with brf
 // if (bTextOnly) aResults = new string[] { sExt + "2txt"};
 // if (bTextOnly) aResults = new string[] { sExt, sExt + "2txt"};
-if (aResults.Length == 0) {
+if (bRequireConversion) sResult = sForceImport; // Explicit HTML-family import, even without extension-specific entries.
+else if (aResults.Length == 0) {
 //Dialog.Show("Alert", "No import options for " + sExt);
 //return "";
 sResult = "";
@@ -21852,6 +21916,7 @@ try {
 Util.RunHideWait(sCommand);
 }
 catch (System.ComponentModel.Win32Exception) {
+if (bRequireConversion) return "";
 if (FormatSpakowany(sSource)) {
 OdmowaOtwarcia = true;
 App.Frame.AddMessage(JezykInterfejsu.Polski ? String.Format("Nie otwarto: nadal brakuje {0}", sBrak) : "Not opened: " + sBrak + " is still missing");
@@ -21865,6 +21930,7 @@ else {
 // Najczestsza przyczyna: program stoi w Program Files, a dociaganie
 // pisze do wlasnego katalogu Convert - bez uprawnien administratora
 // zapis jest odrzucany (zmierzone 13.09.2026).  Mowimy, co zrobic.
+if (bRequireConversion) return "";
 string sRada = JezykInterfejsu.Wybierz("; try Help > Update Components as administrator", "; spróbuj użyć Pomoc > Aktualizuj składniki jako administrator");
 if (FormatSpakowany(sSource)) {
 OdmowaOtwarcia = true;
@@ -21880,6 +21946,7 @@ return "";
 else {
 // Odmowa pobrania.  Przy tresci spakowanej NIE otwieramy nic - surowa
 // zawartosc bylaby smieciem, a dalaby sie zapisac na oryginale.
+if (bRequireConversion) return "";
 if (FormatSpakowany(sSource)) {
 OdmowaOtwarcia = true;
 App.Frame.AddMessage(JezykInterfejsu.Polski ? String.Format("Nie otwarto: do odczytania tego formatu potrzebny jest {0}", sBrak) : "Not opened: " + sBrak + " is needed to read this format");
@@ -21890,6 +21957,7 @@ return "";
 }
 }
 else {
+if (bRequireConversion) return "";
 if (FormatSpakowany(sSource)) {
 OdmowaOtwarcia = true;
 App.Frame.AddMessage(JezykInterfejsu.Wybierz("Not opened: a conversion tool is needed to read this format", "Nie otwarto: do odczytania tego formatu potrzebne jest narzędzie konwersji"));
@@ -21917,7 +21985,7 @@ App.Frame.AddMessage(JezykInterfejsu.Wybierz("Not opened: conversion failed and 
 return "";
 }
 
-if (sText.Length == 0) App.Frame.AddMessage(JezykInterfejsu.Wybierz("Conversion produced no text; opening file as is", "Konwersja nie utworzyła tekstu; otwieranie pliku bez zmian"));
+if (!bRequireConversion && sText.Length == 0) App.Frame.AddMessage(JezykInterfejsu.Wybierz("Conversion produced no text; opening file as is", "Konwersja nie utworzyła tekstu; otwieranie pliku bez zmian"));
 }
 else {
 if (sTargetExt == sExt) {
@@ -22270,7 +22338,11 @@ public static String ReadValue(String sFile, String sSection, String sKey, strin
 string sInix;
 if (Util.Equiv(sFile, App.IniFile) && Inix.tryGet(sSection, sKey, out sInix)) return sInix;
 sFile = RedirectFile(sFile, sSection);
-StringBuilder sb = new StringBuilder(260);
+// An opening rule list can contain dozens of extensions. Avoid silent truncation.
+int capacity = String.Equals(sSection, Ustawienia.SekcjaZnacznikow, StringComparison.OrdinalIgnoreCase)
+    || (String.Equals(sSection, "Options", StringComparison.OrdinalIgnoreCase)
+    && String.Equals(sKey, Ustawienia.KluczRegul, StringComparison.OrdinalIgnoreCase)) ? 32768 : 260;
+StringBuilder sb = new StringBuilder(capacity);
 if (GetPrivateProfileString(sSection, sKey, sDefault, sb, sb.Capacity, sFile) > 0) return sb.ToString();
 else return sDefault;
 } // ReadValue method
@@ -24013,13 +24085,8 @@ if (oKey == null) return Keys.None;
 return (Keys) oKey;
 } // String2Key method
 
-// Font2String / Color2String NIE MAJA juz zadnego wywolania w programie
-// (zmierzone 13.09.2026 po usunieciu komend czcionkowych).  Zostaja swiadomie
-// jako para do String2Font / String2Color, ktore ZYJA - czytaja czcionke i kolor
-// okna z opcji FontDefault w pliku ustawien uzytkownika.  Kierunek zapisu nie ma
-// dzis wywolania tylko dlatego, ze FontDefault ustawia sie recznie w pliku; gdy
-// to kiedys wejdzie do okna ustawien, droga powrotna musi istniec.  Sa
-// jednolinijkowe i nie ciagna za soba niczego, wiec koszt trzymania jest zerowy.
+// Compatibility helpers for older font and colour strings. Settings serializes
+// new font choices separately, with an invariant format.
 public static string Font2String(Font font) {
 return TypeDescriptor.GetConverter(typeof(Font)).ConvertToString(font);
 } // Font2String method

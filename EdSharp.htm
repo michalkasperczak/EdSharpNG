@@ -455,9 +455,7 @@ moving the cursor, the text is spelled instead.</p>
 a regular expression, which you specify. This may be useful before using
 Control+Shift+R to replace text or Control+Shift+E to extract it.</p>
 <h2 id="managing-files">Managing Files</h2>
-<p>As usual, press Control+O to open a file. Press Control+Shift+O to
-open a file in a format other than plain text. A converter is invoked
-based on the file extension.</p>
+<p>Press Control+O to open a file. For .htm, .html and .xhtml, choose the behavior in Settings (Control+Comma), under <strong>When opening HTML with Control+O</strong>. Choose <strong>Ask: HTML source or import to Markdown</strong> or <strong>Open HTML source with tags</strong>. Escape cancels the choice. Import opens a Markdown working document and does not change the original on opening. Browser preview is a separate command.</p>
 <p>File converters may be configured through the Manual Options command,
 Alt+Shift+M. For example, an open source PDF converter is distributed
 with EdSharp and configured, by default, with the following line in the
@@ -712,21 +710,7 @@ i++
 }
 sTag += &quot;&lt;/ul&gt;\n&quot;
 [End Content of ul.js]</code></pre>
-<p>User-defined tokens may be included in a snippet that has the "form"
-keyword in its header. They may also be typed in a document being
-edited. A token expression may be tested with the Evaluate Expression
-command, Control+Equals, which evaluates the current line or selected
-text and places the result on the line below. The Replace Tokens
-command, Control+Shift+Equals, swaps token names with their computed
-results in all or selected text.</p>
-<p>For example, you might press Alt+Shift+M for Manual Options and
-define a signature token as follows:</p>
-<pre><code>[Tokens]
-Signature=(&quot;Sincerely,\nJohn Doe\nJohn.Doe@NiftyHomePage.com\n&quot;)</code></pre>
-<p>Then type %Signature% in your document where you want that to appear,
-and use the Replace Tokens command to do it. Alternatively, put
-%Signature% in the body of a snippet containing the form keyword in its
-header, and paste that snippet with Alt+V.</p>
+<p>Open Settings with Control+Comma and choose <strong>Text tokens…</strong>. To create a signature, choose Add token, enter <code>Signature</code> (without <code>%</code>), and type or paste the replacement text. Confirm the editor, the list and Settings. Type <code>%Signature%</code> in a document (match the spelling and case), then run Replace Tokens (Control+Shift+Equals) on the selection or current chunk. The same markers work in form snippets. Existing definitions retain their legacy syntax unless you explicitly switch them to literal text.</p>
 <h2 id="working-with-structured-text">Working with Structured Text</h2>
 <p>Several commands work with a structured text document consisting of a
 table of contents that lists topics at the beginning of the document,
@@ -1228,25 +1212,8 @@ Use the Control+PageDown and Control+PageUp commands to navigate by
 page. Pressing Alt+A a second time in a row gives the alternate type of
 address information, so you can still get a page number without changing
 the HardPageAddress setting.</p>
-<p>The ViewLevels option controls whether EdSharp converts a file when
-it is opened from outside the editor -- through Windows Explorer, the
-"Open with" menu, the command line, or the Recent Files command. (The
-ordinary Open command, Control+O, always opens a file raw, and Open
-Other Format, Control+Shift+O, always converts; ViewLevels affects only
-the outside-the-editor paths.) By default EdSharp opens files raw, with
-one exception: binary and document formats whose raw bytes are not
-readable -- Word (.doc, .docx), Excel (.xls, .xlsx), PowerPoint (.ppt,
-.pptx), PDF (.pdf), EPUB (.epub, .epub3), WordPerfect (.wpd), WinHelp
-(.hlp), and rich text (.rtf) -- are converted to text (or, for .rtf,
-shown as rich text). Every text, markup, data, source-code, or otherwise
-unrecognized format opens raw, so no text format is ever auto-converted.
-Braille files (.brl, .brf) are treated as text and therefore open raw,
-showing the braille content as it is stored rather than back-translating
-it. Use ViewLevels to override any extension: a value of 0 opens that
-type raw and 1 converts it. For example, "docx:0" would open Word files
-raw, "rst:1" would auto-convert reStructuredText, and "brl:1 brf:1"
-would back-translate braille on open. The option is a single
-space-separated list, as in ViewLevels="docx:0 rst:1".</p>
+<p>In Settings (Control+Comma), choose <strong>Opening rules by extension</strong> to add, change or remove rules without editing the configuration file. These rules control conversion by extension for files opened from Explorer, the command line and Recent Files. It also applies to Control+O for other file types. By default document formats such as Word, PDF and EPUB are sent to the import path; text and source formats open directly. For example, docx:0 opens Word files raw, rst:1 enables conversion of reStructuredText and brl:1 brf:1 enables braille back-translation on open.</p>
+<p>Until you save an explicit HTML setting, html:0 opens HTML source and html:1 uses the previous import options configured for .html. If there is no entry for the selected HTML extension, the new dialog offers HTML source or Markdown import. xhtml:0 does not apply to .html.</p>
 <p>The UseIndentModeDefault setting determines the state of indent mode
 when a new document window is opened. This mode may be toggled on a
 per-window basis with Alt+Shift+I. The configuration setting determines

@@ -297,14 +297,19 @@ new Type[] {typeof(string), typeof(int), typeof(string), typeof(string)}, null);
 Sprawdz(miOpen4 != null,
 "stara wersja z czterema argumentami ZOSTAJE - trzy inne miejsca w kodzie ja wolaja");
 // KONWERTER MUSI PRZYJAC TEN KLUCZ, inaczej stala by sie martwym argumentem.
+// Od 5.0.138 wrapper deleguje do ścieżki z dodatkową flagą jawnego importu HTML.
+MethodInfo miOpen6 = tFrame.GetMethod("OpenOrActivateWindow",
+BindingFlags.NonPublic | BindingFlags.Instance, null,
+new Type[] {typeof(string), typeof(int), typeof(string), typeof(string), typeof(string), typeof(bool)}, null);
 Type tCom = asm.GetType("EdSharp.COM");
 MethodInfo miConv5 = (tCom == null) ? null : tCom.GetMethod("ConvertFile2String",
 BindingFlags.Public | BindingFlags.Static, null,
 new Type[] {typeof(string), typeof(int).MakeByRefType(), typeof(string).MakeByRefType(), typeof(bool), typeof(string)}, null);
-Sprawdz(miConv5 != null,
-"COM.ConvertFile2String przyjmuje klucz Import (piec argumentow)");
-if (miOpen5 != null) Sprawdz(WolaMetode(miOpen5, "ConvertFile2String"),
-"wersja piecioargumentowa REALNIE wola konwerter (klucz nie ginie w drodze)");
+Sprawdz(miConv5 != null, "COM.ConvertFile2String zachowuje publiczna sygnature z kluczem Import");
+if (miOpen5 != null) Sprawdz(miOpen6 == null
+? WolaMetode(miOpen5, "ConvertFile2String")
+: WolaMetode(miOpen5, "OpenOrActivateWindow") && WolaMetode(miOpen6, "ConvertFile2String"),
+"wersja z kluczem Import dociera do konwertera");
 
 Console.WriteLine();
 Console.WriteLine("--- C. WERSJE POPRZEDNIE NIETKNIETE (regresja)");

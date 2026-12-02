@@ -116,6 +116,11 @@ if (!String.IsNullOrEmpty(s)) l.Add(s);
 return l;
 }
 
+internal static List<string> DostepneJezyki() {
+try { return ZbierzNapisy(((ISpellCheckerFactory)new SpellCheckerFactory()).SupportedLanguages); }
+catch { return new List<string>(); }
+}
+
 // Jezyk sprawdzania.  Kolejnosc: wpis SpellLanguage z pliku ini (gdy ktos chce
 // sprawdzac po angielsku w polskim systemie), potem jezyk Windows.
 static string WybierzJezyk() {

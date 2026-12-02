@@ -292,17 +292,23 @@ spr("Open Other Format: chord Control+Shift+O wolny",
     "Control+Shift+O\"" not in CS)
 # Klucz w MENU zawiera znak "&" (klawisz dostepu), stad "&Open ...".
 spr("Control+O: zostaje w menu", MENU.get("&Open ...") == "Control+O")
-# Polityke konwersji bierzemy z GetViewLevel, NIE z obecnosci konwertera w
-# tabeli Import: konwertery istnieja tez dla .md, .rst i .tex, a te formaty maja
-# otwierac sie wprost.  Ta asercja pilnuje wlasnie tego wyboru.
-spr("Control+O: pyta o konwersje przez OfferConversionOnOpen",
-    "OfferConversionOnOpen(sFile)" in CS)
-spr("Control+O: polityka wspolna z otwieraniem z Eksploratora",
-    "if (GetViewLevel(sFile) == 1) return true;" in CS)
+# Od 5.0.138 tylko Ctrl+O używa osobnego ustawienia dla HTML.
+# Pozostałe rozszerzenia nadal korzystają z GetViewLevel, nie z samej
+# obecności konwertera. Zachowanie i wybory mierzy też test_html_open.cs.
+otworz = CS_KOD.split("if (menuItem == menuFileOpen) {\n")
+spr("Control+O: handler używa OpenSelectedFile",
+    len(otworz) == 2 and "else OpenSelectedFile(sFile);" in
+    otworz[1].split("if (menuItem == menuFileOpenAgain) {", 1)[0])
+spr("Control+O: polityka GetViewLevel dla plików innych niż HTML",
+    bool(re.search(r"(?m)^public bool OfferConversionOnOpen\(string sFile\) \{\n"
+                   r"return GetViewLevel\(sFile\) == 1;\n\}", CS_KOD)) and
+    "if (!Ustawienia.CzyHtml(sExt)) {\n"
+    "OpenOrActivateWindow(sFile, OfferConversionOnOpen(sFile) ? 2 : 0);" in CS_KOD)
 spr("Control+O: odrzucone kryterium HasImportConverter nie wrocilo",
     "HasImportConverter" not in CS)
 spr("Control+O: HTML dostaje wybor wprost",
-    'sExt == "htm" || sExt == "html" || sExt == "xhtml"' in CS)
+    'string sMode = Ustawienia.TrybOtwieraniaHtml(' in CS_KOD and
+    'sMode = Dialog.Pick(JezykInterfejsu.Wybierz("Open HTML File",' in CS_KOD)
 # Ustawiacze formatowania wolaja te same helpery, co usuniete skoki - gdyby
 # helpery poszly razem ze skokami, okna ustawien i pytania o format zamilkly by.
 for helper in ["GetJustifyText", "GetStyleText", "GetBaselineText"]:
@@ -847,7 +853,8 @@ spr("usuniecie przelacznika mowy czysci wpis w pliku ustawien",
     and 'ReadData("ExtraSpeechDropped"' in CS)
 spr("czyszczenie wpisu ExtraSpeech NIE zabiera wyciszenia zmian wciecia",
     'if (sValue.Contains("-")) WriteOption("E&xtraSpeech", "-");' in CS
-    and 'App.IndentChange = App.ReadOption("E&xtraSpeech", "Y").Contains("-") ? false : true;' in CS)
+    and 'App.IndentChange = Ustawienia.CzyWlaczone(App.ReadOption("AnnounceIndentChanges",' in CS
+    and 'Ustawienia.Kanoniczne(!App.ReadOption("E&xtraSpeech", "Y").Contains("-"))' in CS)
 spr("dziennik mowy (Extra Speech Log) ZOSTAJE - to osobna funkcja",
     'CreateMenuItem("Extra Speech Log", "Alt+Shift+X"' in CS_KOD)
 spr("Control+U, Control+Shift+U, Control+I, Control+Shift+I NIETKNIETE (pytanie, nie decyzja)",

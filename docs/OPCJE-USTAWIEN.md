@@ -204,12 +204,11 @@ zostało powiedziane od razu.
 
 Fabrycznie: `\r`.
 
-### ViewLevels — Formaty otwierane przekonwertowane albo surowe
+### Przy otwieraniu HTML przez Ctrl+O
 
-Pary w postaci `docx:0 rst:1`, rozdzielone spacjami. Zero otwiera taki plik
-w postaci, w jakiej jest zapisany; jeden konwertuje go do tekstu.
+W oknie Ustawienia (Ctrl+przecinek) wybierz **Zapytaj: źródło HTML czy import do Markdown** albo **Otwórz źródło HTML ze znacznikami**. Ustawienie dotyczy plików `.htm`, `.html` i `.xhtml`. W oknie wyboru Escape anuluje otwarcie. Import pozostawia oryginał na dysku bez zmian; podgląd w przeglądarce to osobne polecenie.
 
-Fabrycznie: puste.
+Przed zapisaniem nowego wyboru działają starsze reguły `ViewLevels`: `html:0` otwiera źródło `.html`, a `html:1` zachowuje dotychczasowe opcje importu tego formatu. Jeżeli rozszerzenie nie ma wpisu, nowe okno pyta o źródło lub import do Markdown. `xhtml:0` nie dotyczy `.html`. Gdy obowiązują starsze opcje importu albo reguły różnią się między rozszerzeniami, lista pokazuje **Użyj starszych reguł osobno dla każdego rozszerzenia HTML**. Przywrócenie ustawień domyślnych przywraca nowe pytanie dla wszystkich trzech rozszerzeń. Nie zmienia reguł innych formatów ani otwierania z Eksploratora lub historii. Reguły `ViewLevels` można zmieniać bez edycji pliku: w Ustawieniach wybierz **Reguły otwierania według rozszerzenia…**.
 
 ### SectionBreak — Tekst wstawiany jako podział sekcji
 
@@ -220,7 +219,21 @@ Fabrycznie: `\n----------\n\f\n`.
 
 ---
 
-## Pokrycie pliku konfiguracyjnego
+## Dodatkowe ustawienia w wersji 5.0.138
+
+- **Reguły otwierania według rozszerzenia…**: wybierz rozszerzenie z listy albo dodaj nowe. Dla każdej reguły wybierz otwieranie bez konwersji lub użycie opcji importu. Usunięcie reguły przywraca zwykłe zachowanie dla tego rozszerzenia. Zmiany zapisują się po zatwierdzeniu głównego okna Ustawienia. Przywracanie domyślnych nie kasuje tej listy.
+- Przy listach rozszerzenia nowych plików, kodowania, daty, czasu, początku cytatu, kroku wcięcia, separatora elementów i pary nawiasów są przyciski do wpisania własnej wartości. Nie musisz wybierać jedynie z wbudowanych przykładów.
+- Sprawdzanie aktualizacji programu i aktualizacji składników po uruchomieniu to osobne pola wyboru. Oba są domyślnie zaznaczone. Nie zmieniają ręcznego sprawdzania ani zgody na automatyczną instalację.
+- **Język sprawdzania pisowni** nie zmienia języka interfejsu ani słownika synonimów. Lista pokazuje słowniki Windows; wybór zacznie działać po ponownym uruchomieniu. Domyślna wartość to język systemu. W ustawieniach zaawansowanych można wymusić sprawdzanie przez Microsoft Word (domyślnie wyłączone).
+- **Odczytuj zmiany wcięcia** domyślnie jest włączone. Jeśli wcześniej wyłączono odczyt przez myślnik w starszym `E&xtraSpeech`, jego stan zostaje zachowany do czasu zmiany w ustawieniach.
+- W ustawieniach zaawansowanych można wybrać okna komunikatów EdSharpa albo standardowe okna Windows i ustawić opóźnienie przesunięcia kursora dla nowych okien dokumentu. Domyślne są okna EdSharpa i 0 ms dla kursora.
+
+- **Wygląd tekstu w edytorze…**: wybierz czcionkę, rozmiar, styl i kolor w oknie Windows albo przywróć wygląd systemowy. Zmiana zapisuje się po zatwierdzeniu Ustawień, dotyczy nowych okien edytora i nie formatuje plików Markdown ani zwykłego tekstu.
+- **Znaczniki tekstowe…**: dodawaj, zmieniaj i usuwaj własne znaczniki, np. `%Podpis%`. Pole tekstu zastępczego obsługuje wiele wierszy. Używaj w dokumencie tej samej wielkości liter co w nazwie znacznika. Zmiany zapisują się po zatwierdzeniu Ustawień; przywracanie domyślnych nie kasuje znaczników. Starsze definicje zachowują dotychczasowe działanie, chyba że przy edycji wyłączysz starszą składnię.
+
+Dane programu, wycofane klucze i techniczne definicje konwerterów nie są zwykłymi preferencjami. Ciągłość pracy nadal ma osobne okno.
+
+## Pokrycie pliku konfiguracyjnego: pomiar historyczny wersji 5.0.108
 
 Odpowiedź na pytanie „te z pliku konfiguracyjnego w GUI też już są?" —
 sprawdzone programowo na wersji 5.0.108, przez porównanie kluczy sekcji
@@ -232,12 +245,9 @@ sprawdzone programowo na wersji 5.0.108, przez porównanie kluczy sekcji
 - kluczy w pliku, których okno NIE zna i nie pomija świadomie: 0
 - pozycji w oknie, których nie ma w domyślnym pliku: 0
 
-Czyli tak: wszystkie. Pięć pominiętych ma powód i każde z nich jest dostępne
-inaczej:
+Pięć kluczy pomijano celowo przy budowie głównej listy.
 
-1. **FontDefault** — ma własne okno pod Alt+Shift+Równa się, z podglądem
-   czcionki i koloru. Lista nazw czcionek w polu kombi byłaby jego gorszą
-   kopią.
+1. **FontDefault** — dawny skrót i osobne polecenie zostały usunięte. Od 5.0.138 czcionkę zmienia się przyciskiem w Ustawieniach.
 2. **RestoreSession** i **AutoSaveSeconds** — mają wspólne okno „Work
    Continuity" (menu Options), gdzie stoją razem i gdzie liczba sekund ma
    sensowne granice.
