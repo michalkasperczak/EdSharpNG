@@ -55,7 +55,9 @@ doc.ViewSelectionLength = child.MarkdownReviewView == null ? 0 : child.MarkdownR
 doc.WindowState = (int)child.WindowState;
 // MdiChild w 5.0.134 nie przechowuje niezależnego czasu pliku.
 // Verify the actual rich-text round trip BEFORE any document is closed.
-using (RichTextBox check = new RichTextBox()) {
+// Match the editor's RichEdit engine: the default WinForms control changes
+// nonbreaking spaces and hyphens when it reads the same RTF.
+using (HomerRichTextBox check = new HomerRichTextBox()) {
 check.Rtf = doc.Rtf;
 if (!String.Equals(check.Text, doc.Text, StringComparison.Ordinal))
 throw new IOException(JezykInterfejsu.Wybierz("A document could not be copied without changing its text.", "Nie można skopiować dokumentu bez zmiany jego tekstu."));
@@ -96,7 +98,7 @@ throw new InvalidDataException(JezykInterfejsu.Wybierz("The update checkpoint ha
 RestoreUpdateEncoding(doc);
 if (doc.FileTimeTicks < DateTime.MinValue.Ticks || doc.FileTimeTicks > DateTime.MaxValue.Ticks || doc.FileTimeKind < 0 || doc.FileTimeKind > 2)
 throw new InvalidDataException(JezykInterfejsu.Wybierz("The update checkpoint has an invalid file timestamp.", "Checkpoint aktualizacji zawiera nieprawidłowy czas pliku."));
-using (RichTextBox check = new RichTextBox()) {
+using (HomerRichTextBox check = new HomerRichTextBox()) {
 check.Rtf = doc.Rtf;
 if (!String.Equals(check.Text, doc.Text, StringComparison.Ordinal))
 throw new InvalidDataException(JezykInterfejsu.Wybierz("A document checkpoint does not preserve its text.", "Checkpoint dokumentu nie zachowuje jego tekstu."));
