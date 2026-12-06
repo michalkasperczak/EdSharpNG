@@ -12,9 +12,9 @@
 
 [Setup]
 AppName=EdSharpNG
-AppVersion=5.0.139
-AppVerName=EdSharpNG 5.0.139
-VersionInfoVersion=5.0.139
+AppVersion=5.0.140
+AppVerName=EdSharpNG 5.0.140
+VersionInfoVersion=5.0.140
 SetupIconFile=EdSharp.ico
 UninstallDisplayIcon={app}\EdSharpNG.exe
 AppPublisher=Michal Kasperczak
@@ -30,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 Compression=lzma2/max
 SolidCompression=yes
-OutputBaseFilename=EdSharpNG_Setup_5.0.139
+OutputBaseFilename=EdSharpNG_Setup_5.0.140
 OutputDir=out
 SourceDir=stage
 PrivilegesRequired=admin

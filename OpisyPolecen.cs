@@ -129,7 +129,7 @@ public static class OpisyPolecen
         Dodaj(d, "Lookup Term", "Wyszukuje informacje w dictionary.com, thesaurus.com i wikipedia.org");
         Dodaj(d, "Translate Language", "Tłumaczy cały lub zaznaczony tekst z jednego języka naturalnego na inny");
         Dodaj(d, "Say Path", "Odczytuje pełną ścieżkę bieżącego pliku");
-        Dodaj(d, "Path to Clipboard", "Kopiuje pełną ścieżkę bieżącego pliku do schowka");
+        Dodaj(d, "Path to Clipboard", "Kopiuje pełną ścieżkę pliku jako tekst. Na listach Ostatnie i Ulubione kopiuje ścieżki zaznaczonych pozycji, bez plików");
         Dodaj(d, "Path List", "Tworzy w nowym oknie listę plików");
         Dodaj(d, "Special Character", "Wstawia znak przez podanie jego wartości Unicode");
         Dodaj(d, "Quote", "Dodaje prefiks do bieżących lub zaznaczonych wierszy");

@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.139";
+public const string VersionString = "5.0.140";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -20309,6 +20309,7 @@ return sReturn;
 //   Ctrl+C         - copy the file NAME only (no folder)
 //   Ctrl+Shift+C   - copy the full PATH; the files themselves ride along in
 //                    the same clipboard, so Explorer pastes the file
+//   Alt+Shift+P    - copy the full paths as text only (no files)
 //   Alt+C          - append the full paths to the clipboard as text
 //   Delete / Back  - remove EVERY selected entry from the list (and sSection)
 //   Shift+Delete   - permanently delete the file from disk (confirmed)
@@ -20329,14 +20330,16 @@ LbcDialog dlg = new LbcDialog(sTitle, App.Frame);
 // NO status-bar tip and NO spoken key hint on this list. A screen
 // reader speaks the status bar as part of the dialog's opening
 // announcement, so anything placed there delays the file name the user
-// actually opened the list for. An earlier full key list was cut down to
-// "Press F1 for keys", and that shorter hint was dropped as well on
-// request -- the list announces the file name and nothing else. The keys
-// stay documented in the manual (EdSharp.md).
+// actually opened the list for. Key help stays on demand.
 ListBox lst = dlg.addListBox(lDisp, "", "");
-// Mark the list so LbcDialog's default Ctrl+C (copies the display
-// name) defers to us - we copy the full path instead.
+// Let this list handle its own copy commands instead of copying display text.
 lst.Tag = "edsharp-filelist";
+dlg.setFocusedShortcut(lst, Keys.Alt | Keys.Shift | Keys.P, delegate {
+PickFileCopySelection(lst, lVal, lDisp, "text", false);
+});
+dlg.setHelpDetail(lst, JezykInterfejsu.Wybierz(
+"Ctrl+C copies names. Ctrl+Shift+C copies files and paths. Alt+Shift+P copies only full paths as text. Alt+C appends paths as text.",
+"Ctrl+C kopiuje nazwy. Ctrl+Shift+C kopiuje pliki i ścieżki. Alt+Shift+P kopiuje tylko pełne ścieżki jako tekst. Alt+C dopisuje ścieżki jako tekst."));
 // LISTA PLIKOW TEZ BIERZE WIELOKROTNY WYBOR (jego zgloszenie 05.09.2026:
 // "nie dziala zaznaczanie i kopiowanie wielu Control+C (...) na listach
 // Alt+L to na pewno sprawdzilem, to pliki i sciezki").  W 5.0.68 ta jedna
@@ -20449,14 +20452,14 @@ return sReturn;
 // sMode rozstrzyga, CO idzie do schowka:
 //   "names" -> same NAZWY plikow, bez katalogu (Control+C)
 //   "files" -> PELNE SCIEZKI plus format plikowy CF_HDROP (Control+Shift+C)
-//   "text"  -> pelne sciezki dopisane do schowka (Alt+C, bAppend)
+//   "text"  -> pelne sciezki jako tekst (Alt+Shift+P), albo dopisane (Alt+C, bAppend)
 //
 // Nazwy sa osobna komenda, a nie wygodnickim skrotem: nazwa pliku to zwykle to,
 // co wpisuje sie w zdanie albo w pole wyszukiwania, a z pelnej sciezki nie da
 // sie jej wyciac bez recznej roboty.
 // bAppend dopisuje do schowka zamiast go zastapic (Alt+C).
 //
-// Przy sciezkach na schowek idzie TAKZE format plikowy CF_HDROP, wiec
+// W trybie "files" na schowek idzie TAKZE format plikowy CF_HDROP, wiec
 // wklejenie dziala w Eksploratorze, a nie tylko w polu tekstowym.  Szczegoly
 // i powod przy Util.SetClipboardFileDrop.
 //
@@ -20511,8 +20514,7 @@ return;
 // CF_HDROP dalby przy wklejaniu blad powloki, ktorego nasz program nie
 // tlumaczy.  Wpisy martwe zostaja wiec w TEKSCIE, a do formatu plikowego
 // idzie to, co faktycznie jest.
-// Kopiowanie NAZW (Control+Shift+C) formatu plikowego NIE dostaje: nazwa bez
-// katalogu nie wskazuje pliku, wiec powloka nie mialaby czego wkleic.
+// Kopiowanie samych nazw albo samych sciezek nie ustawia CF_HDROP.
 if (bPaths) {
 List<string> lsFiles = new List<string>();
 foreach (string sPick in lsPicked) {

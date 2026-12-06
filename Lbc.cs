@@ -409,8 +409,13 @@ public class LbcTextBox : TextBox
 // untouched.
 public class LbcForm : Form
 {
+    internal Func<Keys, bool> ContextShortcut;
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        // Handle explicit context shortcuts before WinForms tries Alt mnemonics.
+        if (ContextShortcut != null && ContextShortcut(keyData)) return true;
+
         // ALT+F4 ZAMYKA TO OKIENKO, NIE CALY PROGRAM (Kasperczak, 11.09.2026:
         // "Alt F cztery zamyka program no chyba ze jest jakies otwarte
         // Okienko, to pewnie musi to Okienko wpierw zamknac").
@@ -2152,6 +2157,15 @@ public class LbcDialog : IDisposable
 
     // form: outer access for callers who need to tweak something
     // the high-level API doesn't expose (e.g., add an Icon).
+    internal void setFocusedShortcut(Control ctl, Keys keys, Action run)
+    {
+        ((LbcForm)frm).ContextShortcut = delegate(Keys pressed) {
+            if (pressed != keys || !ctl.Focused) return false;
+            run();
+            return true;
+        };
+    }
+
     public Form form { get { return frm; } }
 
     public void Dispose()
