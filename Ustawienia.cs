@@ -341,7 +341,7 @@ public class Ustawienia
         }
     }
 
-    static bool PoprawnaWartosc(string key, string value)
+    internal static bool PoprawnaWartosc(string key, string value)
     {
         if (value.Length > 259 || value.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0) return false;
         try {

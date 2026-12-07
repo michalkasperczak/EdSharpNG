@@ -22,6 +22,9 @@ public static class OpisyPolecen
     {
         Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.Ordinal);
         Dodaj(d, "Launch EdSharp", "Uruchamia lub uaktywnia EdSharp ze skrótu na pulpicie Windows");
+        Dodaj(d, "Keyboard Shortcuts", "Zmień lub przywróć skróty klawiszowe poleceń");
+        Dodaj(d, "Export Settings", "Zapisz przenośne opcje i własne skróty do pliku JSON");
+        Dodaj(d, "Import Settings", "Wczytaj przenośne opcje i własne skróty z pliku JSON");
         Dodaj(d, "Hotkey Summary", "Wyświetla w nowym oknie listę nazw poleceń, skrótów i opisów");
         Dodaj(d, "Documentation", "Otwiera dokumentację w przeglądarce internetowej");
         Dodaj(d, "About", "Wyświetla wersję i datę wydania");

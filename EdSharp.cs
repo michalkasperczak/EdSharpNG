@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.140";
+public const string VersionString = "5.0.141";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -1933,6 +1933,9 @@ menuMisc = CreateMenu("&Misc");
 // schowka, ktore o ten wlasnie chord poprosil.  Chord byl wolny: jedyne
 // wystapienie przecinka w mapie klawiszy to Control+Shift+Oemcomma (Start Tag).
 menuMiscConfigurationOptions = CreateMenuItem("Configuration Options ...", "Control+Oemcomma", menuItem_Click, "frame silent");
+menuSettingsShortcuts = CreateMenuItem("Keyboard Shortcuts ...", "", menuItem_Click, "frame silent");
+menuSettingsExport = CreateMenuItem("Export Settings ...", "", menuItem_Click, "frame silent");
+menuSettingsImport = CreateMenuItem("Import Settings ...", "", menuItem_Click, "frame silent");
 // ALT+SHIFT+M ZWOLNIONY (18.09.2026, MK: "Tylko z menu. alt-Shift-m niech
 // zostanie wolny.").  Komenda ZOSTAJE - znika sam klawisz.  Reczna edycja
 // pliku ustawien to czynnosc robiona raz na miesiac, a klawisz z dwoma
@@ -2428,6 +2431,7 @@ this.Controls.AddRange(new Control[] {statusBar, menuMain});
 this.MainMenuStrip = menuMain;
 menuMain.MdiWindowListItem = menuWindow;
 ApplyAgreedMenuLayout(JezykInterfejsu.Polski);
+InitializeCustomShortcuts();
 //this.AutoSize = true;
 this.Size = new Size(600, 600);
 this.StartPosition = FormStartPosition.CenterScreen;
@@ -2717,10 +2721,8 @@ menuItem.Tag = sOptions;
 
 string sCommand = sText.Replace("&", "").Replace("...", "").Trim();
 menuItem.Name = sCommand;
-// Keybindings are defined directly in code, via the sKey argument. The
-// former per-item [Keys] override read from EdSharp.ini has been removed:
-// it cost an INI read for every menu item at startup, and runtime
-// rebinding is no longer supported (defaults are chosen to be optimal).
+// Register the compiled defaults. The shortcut editor applies validated
+// [ShortcutOverrides] once all menu commands and defaults are registered.
 sKey = sKey.Replace("&", "");
 Keys keyData = Util.String2Key(sKey);
 // Keys.None means a menu-only command: no shortcut text, and no entry in
@@ -3528,7 +3530,7 @@ sDescription = OpisyPolecen.Tlumacz(sCommand, sDescription);
 // przy tym, do czego sluzy: przy opisie slownym.  Gdy KeyMap nic nie ma
 // (polecenie bez skrotu), zostaje to, co bylo - czyli nic.
 Keys keyBound = KeyMap.getKey(sCommand);
-if (keyBound != Keys.None) sKey = Util.KeyToSpoken(keyBound);
+if (KeyMap.dMenuToCommand.ContainsKey(item)) sKey = Util.KeyToSpoken(keyBound);
 string sDisplay = item.Text.Replace("&", "").Trim();
 if (item == menuMiscTaskToggle) sDisplay = AgreedMenuPolish ? "Przełącz wykonanie zadania" : "Toggle Task Completion";
 if (sDisplay.Length == 0) sDisplay = sCommand;
@@ -3772,7 +3774,7 @@ string[] aSummary = GetKeySummary(menuItem);
 // najtrudniejszych do zapamietania.  Tego Kasperczak nie zglaszal; wyszlo
 // z pomiaru bramki przy przenoszeniu skoku przypisu.
 bool bDescribeGlobal = false;
-Keys keysDescribe = menuItem.ShortcutKeys;
+Keys keysDescribe = KeyMap.getKey(menuItem.Name);
 if ((keysDescribe & Keys.Control) != 0 && (keysDescribe & Keys.Alt) != 0) bDescribeGlobal = true;
 SetStatus(aSummary[0]);
 Util.Say(aSummary[0], bDescribeGlobal);
@@ -6760,6 +6762,10 @@ if (menuItem == menuMiscConfigurationOptions) {
 PokazUstawienia();
 }
 
+if (menuItem == menuSettingsShortcuts) EditCustomShortcuts();
+if (menuItem == menuSettingsExport) ExportPortableSettings();
+if (menuItem == menuSettingsImport) ImportPortableSettings();
+
 if (menuItem == menuMiscManualOptions) {
 // JEDEN PLIK USTAWIEN, WIEC BEZ PYTANIA (16.09.2026).  Pytalo tu okienko
 // "Main czy <Kompilator>" - drugi plik znikl razem z mechanizmem
@@ -6787,6 +6793,7 @@ App.SetConfigurationValues();
 if (Dialog.Confirm("Reset Configuration", "Reset all options to default?", "N") != "Y") return;
 if (System.IO.File.Exists(App.IniFile)) System.IO.File.Delete(App.IniFile);
 System.IO.File.Copy(App.DefaultIniFile, App.IniFile);
+ApplyCustomShortcuts(new Dictionary<string, Keys>(StringComparer.OrdinalIgnoreCase));
 AddMessage(JezykInterfejsu.Wybierz("Done", "Gotowe"));
 return;
 }
@@ -7450,6 +7457,7 @@ this.KeyDescriber = true;
 }
 
 if (menuItem == menuHelpHotKeySummary) {
+if (customShortcuts.Count != 0) { ShowCurrentShortcutSummary(); return; }
 // NAZWA PLIKU MUSI ZGADZAC SIE Z TYM, CO LEZY W KATALOGU PROGRAMU.
 // Do 5.0.94 stalo tu "HotKeys.txt", a w katalogu programu (i w repozytorium)
 // od 5.0.73 lezy "EdSharp_Hotkeys.txt".  Skutek: Podsumowanie skrotow

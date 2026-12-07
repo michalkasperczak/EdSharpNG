@@ -21,6 +21,7 @@ GNU Lesser General Public License (LGPL)\
 - [Programming](#programming)
 - [Scripting Add-Ins](#scripting-add-ins)
 - [Miscellaneous](#miscellaneous)
+- [Keyboard shortcuts and portable settings](#keyboard-shortcuts-and-portable-settings)
 - [Hotkey Summary](#hotkey-summary)
 - [Development Notes](#development-notes)
 
@@ -564,6 +565,14 @@ Press Alt+Shift+H for a summary of EdSharp hot keys.  Press F1 to load this docu
 The Burn to CD command was removed in EdSharpNG.  The Path List command, Control+Shift+P, still gathers the paths of a folder into the document, which remains useful on its own.
 
 Use the Elevate Version command, F11, to update EdSharpNG to the latest version published on the [EdSharpNG releases page](<https://github.com/michalkasperczak/EdSharpNG/releases/latest>).  EdSharpNG checks that page and, if a newer release is available, offers to download and run its installer.  The command looks at the EdSharpNG fork, not at the original EdSharp by Jamal Mazrui: installing the original would silently replace EdSharpNG and every feature added to it.  While EdSharpNG is in testing no release is published there, so the command says that there is nothing to update to and names the version you are running; test builds reach you directly instead.
+### Keyboard shortcuts and portable settings
+
+In **Settings → Keyboard Shortcuts**, filter by command name, move to the list with Tab, and choose **Change shortcut**. Press the combination you want to use. EdSharpNG identifies conflicting commands; try a different combination, or remove or change the other assignment first. Some shortcuts are reserved for editing, navigation or dialogs. You can remove a shortcut or restore the defaults. Changes take effect only after you choose **Save**.
+
+To move your preferences to another computer, choose **Settings → Export Settings** and save the JSON file. On the other computer, choose **Settings → Import Settings**, select the file and confirm. Only the preferences in the file are applied, but your custom shortcuts are replaced as a set. Shortcuts take effect immediately. Restart EdSharpNG when convenient for all imported preferences to take effect.
+
+The JSON is for transfer, not the live profile. EdSharpNG still uses `%APPDATA%\EdSharp\EdSharp.ini`; custom shortcuts are in its `[ShortcutOverrides]` section. The app comes with its own defaults. The export does not include documents, recent files, favorites, bookmarks, recovery data, text tokens, machine-specific paths, configured external commands, or local preferences for reopening the previous session, diagnostic logging, attaching the log to reports and automatic installation. Import rejects these local options if they are added to the JSON by hand. Import makes a local backup of the previous INI in the profile folder; that backup is not the portable JSON.
+
 ### Hotkey Summary
 The following are EdSharp commands listed in related groups.
 
