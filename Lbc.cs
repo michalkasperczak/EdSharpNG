@@ -1366,6 +1366,7 @@ public class LbcDialog : IDisposable
         // Menu, Choose Table on a large schema).
         lb.KeyDown += new KeyEventHandler(handleListBoxFindKeys);
         lb.KeyDown += new KeyEventHandler(handleListBoxCopyKeys);
+        enableListPrefixSearch(lb);
         registerWidget(lb, "ListBox", lb.AccessibleName);
         if (!string.IsNullOrEmpty(sTip)) dFocusTips[lb] = sTip;
         pnlStack.Controls.Add(lb);
@@ -1413,6 +1414,61 @@ public class LbcDialog : IDisposable
         if (iIndex < 0 || iIndex >= lb.Items.Count) return;
         if (lb.SelectionMode != SelectionMode.One) lb.ClearSelected();
         lb.SelectedIndex = iIndex;
+    }
+
+    private static void enableListPrefixSearch(ListBox lb)
+    {
+        const int pauseMilliseconds = 1000;
+        var clock = Stopwatch.StartNew();
+        long lastInput = -pauseMilliseconds;
+        string prefix = "";
+        bool cycling = false;
+        Action reset = delegate { prefix = ""; cycling = false; };
+
+        lb.LostFocus += delegate { reset(); };
+        lb.MouseDown += delegate { reset(); };
+        lb.KeyDown += delegate(object sender, KeyEventArgs e)
+        {
+            Keys key = e.KeyCode;
+            if ((e.Control && !e.Alt) || (key >= Keys.PageUp && key <= Keys.Down)
+                || (key >= Keys.F1 && key <= Keys.F24) || key == Keys.Delete || key == Keys.Back)
+                reset();
+        };
+        lb.KeyPress += delegate(object sender, KeyPressEventArgs e)
+        {
+            if (e.Handled || Char.IsControl(e.KeyChar)) return;
+            Keys modifiers = Control.ModifierKeys & (Keys.Control | Keys.Alt);
+            // AltGr reports Control+Alt; plain Control and Alt are shortcuts.
+            if (modifiers == Keys.Control || modifiers == Keys.Alt) { reset(); return; }
+            bool whitespace = Char.IsWhiteSpace(e.KeyChar);
+            if (whitespace && Control.ModifierKeys != Keys.None) { reset(); return; }
+            long now = clock.ElapsedMilliseconds;
+            if (now - lastInput >= pauseMilliseconds) reset();
+
+            string key = e.KeyChar.ToString();
+            bool repeated = prefix.Length != 0 && prefix.Trim(Char.ToUpperInvariant(e.KeyChar), Char.ToLowerInvariant(e.KeyChar)).Length == 0;
+            bool extending = prefix.Length != 0 && !(cycling && repeated);
+            if (whitespace && !extending) return;
+
+            string candidate = extending ? prefix + key : key;
+            // A new search starts after the current row. A refinement can
+            // keep the current row if it still matches the longer prefix.
+            int current = lb.SelectedIndex;
+            int found = lb.FindString(candidate, extending && current >= 0 ? current - 1 : current);
+            if (found < 0 && extending && repeated)
+            {
+                candidate = key;
+                cycling = true;
+                found = lb.FindString(candidate, current);
+            }
+            if (found < 0 && whitespace) { reset(); return; }
+            e.Handled = true; // do not also run the native one-letter jump
+            lastInput = now;
+            if (found < 0) return;
+            prefix = candidate;
+            if (!repeated) cycling = false;
+            if (found != current || lb.SelectedIndices.Count != 1) selectOnly(lb, found);
+        };
     }
 
     // handleListBoxFindKeys: KeyDown handler attached to every
@@ -2223,7 +2279,7 @@ public class LbcDialog : IDisposable
         sbHelp.AppendLine(JezykInterfejsu.Wybierz("  Escape cancels. F1 shows this help.", "  Escape anuluje. F1 wyświetla tę pomoc."));
         sbHelp.AppendLine(JezykInterfejsu.Wybierz("  F7 lists the dialog's controls in navigation order; choose one and press OK to focus it (type a letter to jump in the list).", "  F7 wyświetla kontrolki okna w kolejności nawigacji; wybierz jedną i naciśnij OK, aby do niej przejść (litera przenosi na liście)."));
         sbHelp.AppendLine(JezykInterfejsu.Wybierz("  In text fields: Control+C copies the current line when nothing is selected, Alt+C appends, Control+X cuts the line, Control+D deletes it, F8 and Shift+F8 start and complete a selection, Control+F8 copies all, Alt+F8 reads all, Alt+Y says counts, Shift+F1 speaks the field tip.", "  W polach tekstowych: Ctrl+C kopiuje bieżący wiersz bez zaznaczenia, Alt+C dodaje, Ctrl+X wycina wiersz, Ctrl+D go usuwa, F8 i Shift+F8 rozpoczynają i kończą zaznaczenie, Ctrl+F8 kopiuje wszystko, Alt+F8 odczytuje wszystko, Alt+Y podaje liczniki, Shift+F1 odczytuje wskazówkę pola."));
-        sbHelp.AppendLine(JezykInterfejsu.Wybierz("  In lists: Control+C copies the current item, Alt+C appends it; Control+J then F3 search the list.", "  Na listach: Ctrl+C kopiuje bieżącą pozycję, Alt+C ją dodaje; Ctrl+J, a następnie F3 wyszukują na liście."));
+        sbHelp.AppendLine(JezykInterfejsu.Wybierz("  In pick lists: type the first few characters in quick succession to jump to a matching item. For a match anywhere in the item, use Control+J, then F3 or Shift+F3. Control+C copies the current selection; Alt+C appends it.", "  Na listach wyboru: wpisz szybko kilka pierwszych znaków, aby przejść do pasującej pozycji. Aby znaleźć fragment w dowolnym miejscu nazwy, użyj Ctrl+J, a potem F3 lub Shift+F3. Ctrl+C kopiuje zaznaczenie, a Alt+C je dopisuje."));
         using (LbcDialog dlgHelp = new LbcDialog(JezykInterfejsu.Wybierz("Help: {0}", "Pomoc: {0}").Replace("{0}", frm.Text), frm))
         {
             TextBox tbHelp = dlgHelp.addMemo(sbHelp.ToString(), null);

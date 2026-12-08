@@ -1,4 +1,4 @@
-# EdSharp offline handbook — DRAFT of the new PL/EN menu
+# EdSharpNG 5.0.142 offline handbook — DRAFT of the new PL/EN menu
 
 > **Unpublished DRAFT.** This handbook describes the frozen target PL/EN menu model, not Michał's installed release. It does not claim that the exercises were run in the GUI or measured with live NVDA. Work in a new file or an exercise copy, never in your own document.
 
@@ -107,6 +107,41 @@ Exercise: [06 — lists](exercises/06-lists.md).
 **Safe return.** No complete Undo or multi-file rollback is promised. Keep your own copy before `Run` or `Verbose`; if needed, delete only the copy folder and restore it from backup.
 
 Exercise: [07 — Transform Files](exercises/07-transform-files.md).
+
+<!-- lesson: updates-settings-and-file-lists -->
+## 8. Verified updates, recovery, settings, and file lists
+
+**Goal.** Know which protection applies to an update, a crash, or a move to another computer, and move quickly through a file list without changing its other keys.
+
+### Offline help
+
+`Help > Documentation` (`F1`) opens the installed local `EdSharp.htm`. `Help > Tutorial` (`Ctrl+Alt+F1`) opens this offline handbook from `docs\tutorial\html`: `pl\podrecznik.html` for a Polish interface or `en\handbook.html` for English. These pages use no network resources. The existing Start-menu **EdSharpNG Tutorial** shortcut still points to the separate legacy `Tutorial.htm`; use `Help > Tutorial` for this paired handbook.
+
+### Verified program update and recovery
+
+`F11` (**Help > Elevate Version**) is the manual update route. EdSharp downloads the installer, checks its published SHA-256 checksum, and does not start it when that check fails. Before an accepted update closes the application, EdSharp creates a one-use update checkpoint of the open documents, including their text, selection, and bookmarks, so it can restore that work after the update.
+
+The Configuration Options setting **Automatically install a verified update at the next normal start** is off by default. When enabled, EdSharp may download and verify a newer installer in the background. It starts only a prepared, verified package at a later ordinary start, before a document is opened. A recovery start and a file opened from the command line never trigger that automatic installation.
+
+This update checkpoint is for one update only, not a general document archive or a portable profile backup. Keep your own copies of important documents.
+
+`Settings > Work Continuity` is separate. Its **Restore open files and cursor positions on startup** option restores the previous session. **Auto save a recovery copy of unsaved changes** stores a recovery copy in EdSharp's data folder; it does not write over your own document on disk. It is for recovery after a crash, restart, or power cut, not a backup of every document, every previous version, or the whole profile.
+
+For a separate manual backup, close EdSharp and copy `%APPDATA%\EdSharp` to a safe location. Also back up your documents and any snippet folders or configuration files kept elsewhere; copying the profile does not copy files outside it. To restore the profile on the same computer, close EdSharp first and keep a copy of the current profile before replacing it.
+
+### Portable settings are not recovery data
+
+Use `Settings > Export Settings ...` to create `EdSharpNG-settings.json` outside the EdSharpNG profile, and `Settings > Import Settings ...` to apply it on another installation. The JSON contains selected interface preferences and custom shortcut overrides. Import replaces those shortcuts and keeps a backup of the current settings when a settings file exists; the imported shortcuts are active immediately, while some preferences apply after the next restart.
+
+The JSON is not a live copy of the profile. It does **not** export documents, document history, `Data`, `Recent`, `Favorites`, `Tokens`, session/recovery data, diagnostic logs, or the automatic-install choice. Import likewise leaves documents and history unchanged. If an active `EdSharp.inix` overrides an imported option, EdSharp imports nothing; review the active configuration before trying again.
+
+### Quick name-prefix navigation in pickers
+
+In **Recent Files ...** (`Alt+R`) and **List Favorites ...** (`Alt+L`), type a name prefix to move the selection. For example, type `A` and then `U` promptly to select `Audio...`. These file lists match the actual file name (the basename), not its folder path or a decorative list row. The same prefix navigation is available in ordinary Lbc pickers.
+
+If the longer prefix no longer matches, pressing the same letter again retains the familiar one-letter cycling. `Ctrl+J` remains the case-insensitive substring alternative: enter a fragment, then use `F3` for the next match or `Shift+F3` for the previous one. Control/Alt commands and text-editing keys keep their existing behavior.
+
+**Safe return.** `Escape` closes a picker without choosing. Do not treat recovery copies, an update checkpoint, or `EdSharpNG-settings.json` as the only copy of work you need to keep.
 
 ## Boundaries of this DRAFT
 

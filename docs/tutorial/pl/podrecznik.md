@@ -1,4 +1,4 @@
-# EdSharp: podręcznik offline — DRAFT nowego menu PL/EN
+# EdSharpNG 5.0.142: podręcznik offline — DRAFT nowego menu PL/EN
 
 > **DRAFT nieopublikowanej wersji.** Ten podręcznik opisuje docelowy, zamrożony model menu PL/EN, a nie bieżące wydanie zainstalowane u Michała. Nie oznacza wykonania ćwiczeń w GUI ani pomiaru żywego NVDA. Pracuj na nowym pliku lub kopii ćwiczenia, nigdy na własnym dokumencie.
 
@@ -107,6 +107,41 @@
 **Bezpieczny powrót.** Nie ma obiecanego pełnego Undo ani transakcji rollbacku wielu plików. Zachowaj własną kopię przed `Run` lub `Verbose`; w razie potrzeby usuń tylko folder kopii i odtwórz go z backupu.
 
 Ćwiczenie: [07 — Transform Files](exercises/07-transform-files.md).
+
+<!-- lesson: updates-settings-and-file-lists -->
+## 8. Sprawdzone aktualizacje, odzyskiwanie, ustawienia i listy plików
+
+**Cel.** Rozróżnić zabezpieczenie aktualizacji, awarii i przenoszenia ustawień na inny komputer oraz szybko poruszać się po liście plików bez zmiany pozostałych klawiszy.
+
+### Pomoc offline
+
+`Pomoc > Dokumentacja` (`F1`) otwiera zainstalowany, lokalny plik `EdSharp.htm`. `Pomoc > Podręcznik` (`Ctrl+Alt+F1`) otwiera ten podręcznik offline z `docs\tutorial\html`: `pl\podrecznik.html` dla polskiego interfejsu albo `en\handbook.html` dla angielskiego. Strony nie pobierają zasobów z sieci. Istniejący skrót menu Start **EdSharpNG Tutorial** nadal prowadzi osobno do starego `Tutorial.htm`; do tego podręcznika PL/EN użyj `Pomoc > Podręcznik`.
+
+### Sprawdzona aktualizacja programu i odzyskiwanie
+
+`F11` (**Pomoc > Aktualizacja wersji**) jest ręczną drogą aktualizacji. EdSharp pobiera instalator, sprawdza jego opublikowaną sumę SHA-256 i nie uruchamia go, gdy kontrola się nie powiedzie. Zanim zaakceptowana aktualizacja zamknie program, EdSharp tworzy jednorazowy checkpoint aktualizacji otwartych dokumentów — z tekstem, zaznaczeniem i zakładkami — aby po aktualizacji odtworzyć tę pracę.
+
+Opcja konfiguracji **Automatycznie instaluj sprawdzoną aktualizację przy następnym zwykłym uruchomieniu** jest domyślnie wyłączona. Po jej włączeniu EdSharp może w tle pobrać i sprawdzić nowszy instalator. Uruchomi tylko przygotowaną, sprawdzoną paczkę przy późniejszym zwykłym starcie, przed otwarciem dokumentu. Start odzyskiwania ani plik otwierany z wiersza polecenia nigdy nie wywołują tej automatycznej instalacji.
+
+Checkpoint aktualizacji służy wyłącznie jednej aktualizacji: nie jest ogólnym archiwum dokumentów ani przenośną kopią profilu. Ważne dokumenty zachowuj także we własnych kopiach.
+
+`Ustawienia > Ciągłość pracy` to osobna funkcja. Jej opcja **Restore open files and cursor positions on startup** odtwarza poprzednią sesję. **Auto save a recovery copy of unsaved changes** zapisuje kopię odzyskiwania w katalogu danych EdSharpa; nie nadpisuje Twojego dokumentu na dysku. Służy do odzyskiwania po awarii, restarcie albo zaniku zasilania, nie do tworzenia kopii każdego dokumentu, każdej poprzedniej wersji ani całego profilu.
+
+Aby zrobić osobną kopię profilu, zamknij EdSharp i skopiuj `%APPDATA%\EdSharp` w bezpieczne miejsce. Osobno skopiuj dokumenty oraz foldery fragmentów i pliki konfiguracji przechowywane gdzie indziej. Kopia profilu nie obejmuje plików spoza tego folderu. Przed przywróceniem profilu na tym samym komputerze zamknij program i zachowaj kopię bieżącego profilu.
+
+### Ustawienia przenośne nie są danymi odzyskiwania
+
+Użyj `Ustawienia > Eksportuj ustawienia…`, aby utworzyć `EdSharpNG-settings.json` poza profilem EdSharpNG, a `Ustawienia > Importuj ustawienia…`, aby zastosować go w innej instalacji. JSON zawiera wybrane preferencje interfejsu i własne przypisania skrótów. Import zastępuje te skróty i zachowuje kopię bieżących ustawień, jeśli plik ustawień istnieje; skróty działają od razu, a część preferencji zacznie obowiązywać po kolejnym uruchomieniu.
+
+JSON nie jest żywą kopią profilu. **Nie** eksportuje dokumentów, historii dokumentów, `Data`, `Recent`, `Favorites`, `Tokens`, danych sesji i odzyskiwania, dzienników diagnostycznych ani wyboru automatycznej instalacji. Import również nie zmienia dokumentów ani historii. Gdy aktywny `EdSharp.inix` nadpisuje importowaną opcję, EdSharp nie importuje niczego; przed ponowną próbą sprawdź aktywną konfigurację.
+
+### Szybka nawigacja prefiksem nazwy na listach wyboru
+
+Na listach **Ostatnie** (`Alt+R`) i **Ulubione** (`Alt+L`) wpisuj prefiks nazwy, aby przejść do pozycji. Na przykład szybko wpisz `A`, a potem `U`, aby wybrać `Audio...`. Te listy plików dopasowują rzeczywistą nazwę pliku (basename), a nie ścieżkę folderu ani ozdobny wiersz listy. Ta sama nawigacja prefiksem działa na innych listach wyboru tego typu.
+
+Gdy dłuższy prefiks nie daje już dopasowania, kolejne naciśnięcie tej samej litery zachowuje znane przechodzenie po pozycjach z jedną literą. `Ctrl+J` pozostaje alternatywą szukania fragmentu bez rozróżniania wielkości liter: wpisz fragment, potem użyj `F3` dla następnego albo `Shift+F3` dla poprzedniego dopasowania. Polecenia z Ctrl/Alt i klawisze edycji zachowują dotychczasowe działanie.
+
+**Bezpieczny powrót.** `Escape` zamyka listę bez wyboru. Nie traktuj kopii odzyskiwania, checkpointu aktualizacji ani `EdSharpNG-settings.json` jako jedynej kopii pracy, którą chcesz zachować.
 
 ## Granice tego DRAFT-u
 
