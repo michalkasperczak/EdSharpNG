@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.142";
+public const string VersionString = "5.0.143";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -11652,17 +11652,9 @@ private bool HandleFileSlotKey(Keys keyData) {
 		private void GoToWindowByOpenOrder(int iNumber) {
 		List<MdiChild> children = new List<MdiChild>();
 		foreach (MdiChild c in this.MdiChildren) children.Add(c);
-		if (children.Count == 0) {
-		AddMessage(JezykInterfejsu.Wybierz("No windows!", "Brak okien!"));
-		return;
-		}
+		if (iNumber > children.Count) return;
 
 		children.Sort(delegate(MdiChild a, MdiChild b) {return a.OpenSequence.CompareTo(b.OpenSequence);});
-		if (iNumber > children.Count) {
-		AddMessage(String.Format(JezykInterfejsu.Wybierz("Only {0} window(s)!", "Tylko {0} okien!"), children.Count));
-		return;
-		}
-
 		MdiChild target = children[iNumber - 1];
 		string sName = GetWindowSpokenName(target);
 		if (target == this.Child) {
