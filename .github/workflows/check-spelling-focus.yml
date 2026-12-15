@@ -1,0 +1,25 @@
+name: Check spelling and heading focus
+on:
+  push:
+    branches: [codex/spelling-focus-147]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify navigation
+        shell: pwsh
+        run: |
+          cmd.exe /c "BuildEdSharp.cmd /offline"
+          if ($LASTEXITCODE) { Get-Content BuildEdSharp.log -Tail 25; throw 'Build failed' }
+          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:FocusCheck.exe testy\test_tree_bookmarks.cs
+          if ($LASTEXITCODE) { throw 'Test build failed' }
+          .\FocusCheck.exe "$env:RUNNER_TEMP\edsharp-tree" en
+          if ($LASTEXITCODE) { throw 'Heading navigation failed' }
+          .\FocusCheck.exe "$env:RUNNER_TEMP\edsharp-spelling" en spelling
+          if ($LASTEXITCODE) { throw 'Spelling and focus check failed' }
