@@ -1,23 +1,18 @@
-# Ćwiczenie 05 — trwała biblioteka snippetów i ZIP
+# Ćwiczenie 5. Podpis, którego nie trzeba za każdym razem wpisywać
 
-> **DRAFT docelowego menu PL/EN.** Używaj nowego pliku oraz testowego folderu i ZIP-a, nie własnej biblioteki produkcyjnej.
+Załóż pusty folder na fragmenty do ćwiczeń. Jeśli masz już własną bibliotekę, zapamiętaj jej położenie, żeby po ćwiczeniu wrócić do poprzedniego ustawienia.
 
-**Cel.** Ustawić trwały folder, zapisać i rozwinąć snippet oraz poznać jawny eksport/import ZIP.
+1. Naciśnij `Ctrl+,` (**Ustawienia > Opcje konfiguracji…**). W polu **Folder biblioteki fragmentów** wybierz **Przeglądaj…**, wskaż przygotowany folder i zatwierdź.
+2. W nowym dokumencie wpisz `Pozdrawiam,`, a w następnym wierszu swoje imię. Zaznacz oba wiersze. Naciśnij `Alt+S` (**Zapisz Snippet…**) i wpisz nazwę `podpis`.
+3. W innym miejscu użyj `Alt+V` (**Wstaw Snippet…**) i wybierz podpis. Wstawienie cofniesz przez `Ctrl+Z`. Sam podpis nadal znajdziesz w bibliotece pod `Alt+Shift+V` (**Edytuj Snippet…**).
+4. Wróć do notatki, wpisz `podpis` i bez dodawania spacji naciśnij `Ctrl+Shift+Space` (**Rozwiń Snippet**). Czy pojawiło się również Twoje imię? Jeśli zaznaczyłeś jedynie słowo, sprawdź, czy nacisnąłeś Shift. Samo `Ctrl+Space` zaznacza ciąg znaków bez spacji.
 
-## Kroki
+## Co się stanie z drugim podpisem?
 
-1. Naciśnij `Ctrl+,`. W **Ustawienia > Opcje konfiguracji…** znajdź **Folder biblioteki fragmentów**, wybierz **Przeglądaj…** i wskaż istniejący folder testowy. Zatwierdź.
-2. W nowym pliku wpisz `Pozdrawiam,`, zaznacz tekst i użyj `Alt+S` (**Zapisz Snippet…**); nazwij go `podpis`.
-3. W nowym miejscu użyj `Alt+V` (**Wstaw Snippet…**). `Alt+Shift+V` (**Edytuj Snippet…**) otwiera plik do odczytu lub edycji.
-4. Usuń wstawienie, wpisz `podpis` przed kursorem i naciśnij `Ctrl+Shift+Space` (**Rozwiń Snippet**).
-5. W **Narzędzia > Snippety** wybierz **Eksportuj bibliotekę Snippetów…**, zapisz testowy ZIP poza folderem biblioteki. Dla testowego importu wybierz **Importuj bibliotekę Snippetów…** i świadomie wskaż politykę kolizji.
+W menu **Narzędzia > Snippety** wybierz **Eksportuj bibliotekę Snippetów…**. Zapisz plik ZIP poza folderem biblioteki. Zachowaj też kopię folderu przed importem.
 
-## Oczekiwany wynik
+Wybierz **Importuj bibliotekę Snippetów…** i wskaż ten sam ZIP. Masz już fragment o nazwie `podpis`. EdSharp zapyta, czy go pominąć, zachować oba, czy zastąpić dotychczasowy z utworzeniem kopii zapasowej. Możesz teraz anulować import.
 
-Jeden folder jest używany przez zapis, wstawianie, edycję, tokeny i ręczne rozwijanie. Pełna nazwa ma pierwszeństwo, potem prefiks, na końcu fragment; wiele trafień wymaga wyboru. Import ZIP pyta: pomiń, zachowaj oba albo zastąp z kopią zapasową. Pusty wybór folderu oznacza dotychczasowy `Snippets\Default`; jawnie niedostępny folder zgłasza błąd bez cichego fallbacku.
+Przywróć poprzednie ustawienie folderu. Puste pole oznacza `Snippets\Default`. Jeśli wpiszesz ścieżkę do niedostępnego folderu, program zgłosi błąd.
 
-## Bezpieczny powrót
-
-`Ctrl+Z` cofa wstawienie w bieżącym dokumencie. Przed importem zachowaj własną kopię folderu i anuluj zamiast zgadywać politykę kolizji. `Ctrl+Space` tylko zaznacza ciąg bez spacji — nie rozwija snippetu.
-
-[Wróć do podręcznika](../podrecznik.md).
+[Wróć do podręcznika](../podrecznik.md)

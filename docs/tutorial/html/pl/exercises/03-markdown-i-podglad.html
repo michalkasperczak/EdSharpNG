@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 03 — Markdown i podgląd</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 3. Zaglądamy do podglądu</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#eceff2; --muted:#c1cbd3; --link:#91c9ff; --focus:#ffb55c; --panel:#1d2a36; --border:#a8b8c7; } }
 @media (prefers-contrast: more) { :root { --bg:#fff; --fg:#000; --muted:#000; --link:#0000ee; --focus:#000; --panel:#fff; --border:#000; } }
 * { box-sizing:border-box; }
@@ -21,19 +21,18 @@ th, td { border:1px solid var(--border); padding:.5rem; text-align:left; vertica
 footer { border-top:1px solid var(--border); color:var(--muted); font:0.95rem/1.5 system-ui, sans-serif; }
 @media print { body { color:#000; background:#fff; } nav, .pomin { display:none; } a { color:#000; text-decoration:none; } }</style></head>
 <body><a class="pomin" href="#tresc">Przejdź do treści</a>
-<header><p>Podręcznik offline EdSharp — robocza aktualizacja dokumentacji.</p></header>
-<main id="tresc"><h1>Ćwiczenie 03 — Markdown i podgląd</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ol><li><a href="#kroki">Kroki</a></li></ol></nav><p><strong>Cel.</strong> Zapisać prosty Markdown i bezpiecznie wejść oraz wyjść z podglądu.</p>
-<h2 id="kroki">Kroki</h2>
-<p>Zapisz nowy plik jako <code>spotkanie.md</code>, a następnie wpisz:</p>
+<header><p>EdSharpNG – podręcznik do czytania bez połączenia z internetem</p></header>
+<main id="tresc"><h1>Ćwiczenie 3. Zaglądamy do podglądu</h1>
+<p>Zapisz nowy dokument jako <code>spotkanie.md</code>. Wpisz poniższy tekst. Adres w ostatnim wierszu służy wyłącznie do pokazania, jak zapisuje się łącze. Nie musisz go otwierać.</p>
 <pre><code class="language-markdown"># Spotkanie
 
 - kawa
 - notatki
 
 [Strona projektu](https://example.invalid/edsharp)</code></pre>
-<p>Zapisz plik, naciśnij <code>Escape</code>, przeczytaj tekst podglądu, a potem ponownie naciśnij <code>Escape</code>.</p>
-<p><strong>Sprawdź:</strong> w edycji nadal widzisz dokładnie zapis Markdown. Podgląd można opuścić klawiszem <code>Escape</code>; nie edytujesz go jak strony WWW.</p>
-<p><strong>Bezpieczny powrót:</strong> jeśli zmienisz tekst po wyjściu z podglądu, <code>Ctrl+Z</code> cofa tę zmianę. Nie otwieraj linku do ćwiczenia — jest tylko przykładem składni.</p>
-<p><a href="../podrecznik.html">Wróć do podręcznika</a>.</p></main>
-<footer>Wygenerowano lokalnie; strona nie pobiera żadnych zasobów z sieci.</footer>
+<p>Naciśnij <code>Ctrl+S</code>, a potem <code>Escape</code>. Po komunikacie „Podgląd” przeczytaj listę. Przejdź do słowa „notatki” i naciśnij ponownie <code>Escape</code>. Po komunikacie „Edycja” sprawdź, gdzie jest kursor i czy w tekście pozostały znaki Markdown.</p>
+<p>Teraz ustaw kursor przy słowie „kawa” i naciśnij <code>Shift+Escape</code>. W odłączonym podglądzie przejdź na koniec dokumentu. Naciśnij <code>Escape</code>. Tym razem do pisania wrócisz przy kawie.</p>
+<p>Jeśli po powrocie zmienisz tekst, możesz cofnąć tę zmianę przez <code>Ctrl+Z</code>.</p>
+<p><a href="../podrecznik.html">Wróć do podręcznika</a></p></main>
+<footer>Podręcznik jest dostępny bez połączenia z internetem.</footer>
 </body></html>

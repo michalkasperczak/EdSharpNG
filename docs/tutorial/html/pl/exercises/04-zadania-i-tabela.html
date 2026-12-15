@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 04 — zadania i tabela</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 4. Co jeszcze zostało do zrobienia?</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#eceff2; --muted:#c1cbd3; --link:#91c9ff; --focus:#ffb55c; --panel:#1d2a36; --border:#a8b8c7; } }
 @media (prefers-contrast: more) { :root { --bg:#fff; --fg:#000; --muted:#000; --link:#0000ee; --focus:#000; --panel:#fff; --border:#000; } }
 * { box-sizing:border-box; }
@@ -21,15 +21,12 @@ th, td { border:1px solid var(--border); padding:.5rem; text-align:left; vertica
 footer { border-top:1px solid var(--border); color:var(--muted); font:0.95rem/1.5 system-ui, sans-serif; }
 @media print { body { color:#000; background:#fff; } nav, .pomin { display:none; } a { color:#000; text-decoration:none; } }</style></head>
 <body><a class="pomin" href="#tresc">Przejdź do treści</a>
-<header><p>Podręcznik offline EdSharp — robocza aktualizacja dokumentacji.</p></header>
-<main id="tresc"><h1>Ćwiczenie 04 — zadania i tabela</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ol><li><a href="#kroki">Kroki</a></li><li><a href="#oczekiwany-wynik">Oczekiwany wynik</a></li><li><a href="#bezpieczny-powr-t">Bezpieczny powrót</a></li></ol></nav><aside class="notice"><strong>DRAFT docelowego menu PL/EN.</strong> Wykonaj to tylko w nowym pliku ćwiczenia; nie jest to dowód testu GUI ani NVDA.</aside>
-<p><strong>Cel.</strong> Utworzyć dwa zadania, przełączyć jedno i wstawić małą tabelę.</p>
-<h2 id="kroki">Kroki</h2>
-<ol><li>W nowym pliku wpisz <code>kupić chleb</code> i <code>odpisać</code>.</li><li>Zaznacz oba wiersze i naciśnij <code>Ctrl+Shift+F2</code>.</li><li>Ustaw kursor na pierwszym zadaniu, naciśnij <code>Ctrl+Shift+X</code>, a potem <code>Alt+Shift+F2</code>.</li><li>Naciśnij <code>Ctrl+Shift+T</code>, podaj dwa nagłówki oraz dwa wiersze danych i zatwierdź <code>Ctrl+Enter</code>.</li></ol>
-<h2 id="oczekiwany-wynik">Oczekiwany wynik</h2>
-<p>Oba wiersze są listą zadań; pierwszy ma <code>- [x]</code>, drugi <code>- [ ]</code>. W DRAFT-cie pozycja w <strong>Przegląd > Zadania</strong> zmienia się między <strong>Oznacz jako wykonane</strong> i <strong>Oznacz jako niewykonane</strong>, a pomoc/paleta używają nazwy <strong>Przełącz wykonanie zadania</strong>. Komunikat skutku ma brzmieć <strong>Wykonane</strong> albo <strong>Niewykonane</strong>. Tabela Markdown jest w bieżącym dokumencie; jej docelowe miejsce to <strong>Wstawianie > Wstaw tabelę…</strong>.</p>
-<h2 id="bezpieczny-powr-t">Bezpieczny powrót</h2>
-<p><code>Ctrl+Z</code> cofa ostatnią operację tylko w tym pliku ćwiczenia.</p>
-<p><a href="../podrecznik.html">Wróć do podręcznika</a>.</p></main>
-<footer>Wygenerowano lokalnie; strona nie pobiera żadnych zasobów z sieci.</footer>
+<header><p>EdSharpNG – podręcznik do czytania bez połączenia z internetem</p></header>
+<main id="tresc"><h1>Ćwiczenie 4. Co jeszcze zostało do zrobienia?</h1>
+<p>W nowym pliku Markdown wpisz w osobnych wierszach <code>kupić chleb</code> i <code>odpisać na list</code>. Zaznacz oba wiersze i naciśnij <code>Ctrl+Shift+F2</code>.</p>
+<ol><li>Ustaw kursor na pierwszym zadaniu. Załóżmy, że chleb już kupiłeś. Naciśnij <code>Ctrl+Shift+X</code>. Po komunikacie „Wykonane” sprawdź postęp przez <code>Alt+Shift+F2</code>.</li><li>Pierwsze zadanie ma teraz oznaczenie <code>- [x]</code>, a drugie <code>- [ ]</code>. W menu <strong>Przegląd &gt; Zadania</strong> dla pierwszego zadania znajdziesz <strong>Oznacz jako niewykonane</strong>, dla drugiego <strong>Oznacz jako wykonane</strong>. W pomocy i palecie jest to <strong>Przełącz wykonanie zadania</strong>.</li><li>Naciśnij na pierwszym zadaniu jeszcze raz <code>Ctrl+Shift+X</code>. Usłyszysz „Niewykonane”. Sprawdź, jak teraz brzmi informacja o postępie.</li></ol>
+<h2 id="kroki">Kto i kiedy ma to zrobić?</h2>
+<p>Pod listą zostaw pusty wiersz. Naciśnij <code>Ctrl+Shift+T</code> (<strong>Wstawianie &gt; Wstaw tabelę…</strong>). Podaj dwa nagłówki, na przykład „Kto” i „Kiedy”, i dwa wiersze danych. Zatwierdź przez <code>Ctrl+Enter</code>. Przeczytaj wstawioną tabelę. Ostatnią zmianę cofniesz przez <code>Ctrl+Z</code>.</p>
+<p><a href="../podrecznik.html">Wróć do podręcznika</a></p></main>
+<footer>Podręcznik jest dostępny bez połączenia z internetem.</footer>
 </body></html>

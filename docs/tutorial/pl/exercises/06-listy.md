@@ -1,10 +1,6 @@
-# Ćwiczenie 06 — listy
+# Ćwiczenie 6. Czy Ala i ala to ta sama osoba?
 
-**Cel.** Sprawdzić operacje na zaznaczeniu i rozróżnić porównanie dwóch list.
-
-## Kroki
-
-W nowym pliku wpisz:
+W nowym dokumencie wpisz cztery wiersze.
 
 ```text
 Ala
@@ -13,11 +9,13 @@ Ola
 Ala
 ```
 
-Zaznacz tylko te cztery wiersze i użyj `Alt+Shift+K`. Cofnij `Ctrl+Z`, potem użyj `Alt+Shift+O`, cofnij i użyj `Alt+Shift+Z`.
+Zaznacz je i naciśnij `Alt+Shift+K`. Zostaną `Ala` i `Ola`. Przy usuwaniu powtórzeń EdSharp zachowuje pierwszą pisownię imienia.
 
-**Sprawdź:** usuwanie duplikatów pozostawia pierwsze `Ala`, `Ola`; nie rozróżnia `Ala` i `ala`. Sortowanie też ignoruje wielkość liter, lecz zachowuje oryginalny zapis elementów. Każdy test wykonujesz na zaznaczeniu.
+Cofnij zmianę przez `Ctrl+Z`, zaznacz ponownie cztery wiersze i uporządkuj je przez `Alt+Shift+O`. Przy sortowaniu wielkość liter również nie ma znaczenia. Cofnij zmianę, jeszcze raz zaznacz te wiersze i naciśnij `Alt+Shift+Z`, żeby odwrócić ich kolejność.
 
-Zastąp tekst tymi dwoma listami i ustaw kursor na początku `Ala` w drugiej części:
+## A jak będzie przy porównywaniu?
+
+Zastąp dotychczasową treść sześcioma wierszami.
 
 ```text
 Ala
@@ -28,8 +26,11 @@ Ala
 ola
 ```
 
-`Alt+Shift+G` tworzy nowe okno z `ala`, `Ola`; `Alt+Shift+Q` tworzy nowe okno z `Ala`, `Ala`. Pierwsza lista jest nad bieżącym wierszem, druga od bieżącego wiersza do końca. Duplikaty pierwszej listy zostają, a porównanie jest czułe na wielkość liter.
+Ustaw kursor na początku piątego wiersza. Pierwsze cztery wiersze to jedna lista, ostatnie dwa to druga.
 
-**Bezpieczny powrót:** wynik jest w nowym oknie; zamknij je bez zapisu, aby nie tworzyć pliku. Plik ćwiczenia pozostaje bez zmian przez samo porównanie.
+1. Naciśnij `Alt+Shift+G`. W nowym oknie przeczytasz `ala` i `Ola`. Tej pisowni brakuje na drugiej liście. Zamknij okno wyniku bez zapisywania.
+2. Sprawdź, czy kursor jest w piątym wierszu, i naciśnij `Alt+Shift+Q`. Tym razem otrzymasz dwa wiersze z imieniem `Ala`. Zamknij również to okno bez zapisywania.
 
-[Wróć do podręcznika](../podrecznik.md).
+Przy porównywaniu wielkość liter ma znaczenie. W wyniku zachowały się oba wystąpienia imienia z pierwszej listy. Listy, które porównywałeś, pozostały bez zmian.
+
+[Wróć do podręcznika](../podrecznik.md)

@@ -1,10 +1,6 @@
-# Ćwiczenie 03 — Markdown i podgląd
+# Ćwiczenie 3. Zaglądamy do podglądu
 
-**Cel.** Zapisać prosty Markdown i bezpiecznie wejść oraz wyjść z podglądu.
-
-## Kroki
-
-Zapisz nowy plik jako `spotkanie.md`, a następnie wpisz:
+Zapisz nowy dokument jako `spotkanie.md`. Wpisz poniższy tekst. Adres w ostatnim wierszu służy wyłącznie do pokazania, jak zapisuje się łącze. Nie musisz go otwierać.
 
 ```markdown
 # Spotkanie
@@ -15,10 +11,10 @@ Zapisz nowy plik jako `spotkanie.md`, a następnie wpisz:
 [Strona projektu](https://example.invalid/edsharp)
 ```
 
-Zapisz plik, naciśnij `Escape`, przeczytaj tekst podglądu, a potem ponownie naciśnij `Escape`.
+Naciśnij `Ctrl+S`, a potem `Escape`. Po komunikacie „Podgląd” przeczytaj listę. Przejdź do słowa „notatki” i naciśnij ponownie `Escape`. Po komunikacie „Edycja” sprawdź, gdzie jest kursor i czy w tekście pozostały znaki Markdown.
 
-**Sprawdź:** w edycji nadal widzisz dokładnie zapis Markdown. Podgląd można opuścić klawiszem `Escape`; nie edytujesz go jak strony WWW.
+Teraz ustaw kursor przy słowie „kawa” i naciśnij `Shift+Escape`. W odłączonym podglądzie przejdź na koniec dokumentu. Naciśnij `Escape`. Tym razem do pisania wrócisz przy kawie.
 
-**Bezpieczny powrót:** jeśli zmienisz tekst po wyjściu z podglądu, `Ctrl+Z` cofa tę zmianę. Nie otwieraj linku do ćwiczenia — jest tylko przykładem składni.
+Jeśli po powrocie zmienisz tekst, możesz cofnąć tę zmianę przez `Ctrl+Z`.
 
-[Wróć do podręcznika](../podrecznik.md).
+[Wróć do podręcznika](../podrecznik.md)

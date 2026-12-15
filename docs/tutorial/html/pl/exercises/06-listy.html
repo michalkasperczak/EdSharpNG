@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 06 — listy</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 6. Czy Ala i ala to ta sama osoba?</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#eceff2; --muted:#c1cbd3; --link:#91c9ff; --focus:#ffb55c; --panel:#1d2a36; --border:#a8b8c7; } }
 @media (prefers-contrast: more) { :root { --bg:#fff; --fg:#000; --muted:#000; --link:#0000ee; --focus:#000; --panel:#fff; --border:#000; } }
 * { box-sizing:border-box; }
@@ -21,25 +21,26 @@ th, td { border:1px solid var(--border); padding:.5rem; text-align:left; vertica
 footer { border-top:1px solid var(--border); color:var(--muted); font:0.95rem/1.5 system-ui, sans-serif; }
 @media print { body { color:#000; background:#fff; } nav, .pomin { display:none; } a { color:#000; text-decoration:none; } }</style></head>
 <body><a class="pomin" href="#tresc">Przejdź do treści</a>
-<header><p>Podręcznik offline EdSharp — robocza aktualizacja dokumentacji.</p></header>
-<main id="tresc"><h1>Ćwiczenie 06 — listy</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ol><li><a href="#kroki">Kroki</a></li></ol></nav><p><strong>Cel.</strong> Sprawdzić operacje na zaznaczeniu i rozróżnić porównanie dwóch list.</p>
-<h2 id="kroki">Kroki</h2>
-<p>W nowym pliku wpisz:</p>
+<header><p>EdSharpNG – podręcznik do czytania bez połączenia z internetem</p></header>
+<main id="tresc"><h1>Ćwiczenie 6. Czy Ala i ala to ta sama osoba?</h1>
+<p>W nowym dokumencie wpisz cztery wiersze.</p>
 <pre><code class="language-text">Ala
 ala
 Ola
 Ala</code></pre>
-<p>Zaznacz tylko te cztery wiersze i użyj <code>Alt+Shift+K</code>. Cofnij <code>Ctrl+Z</code>, potem użyj <code>Alt+Shift+O</code>, cofnij i użyj <code>Alt+Shift+Z</code>.</p>
-<p><strong>Sprawdź:</strong> usuwanie duplikatów pozostawia pierwsze <code>Ala</code>, <code>Ola</code>; nie rozróżnia <code>Ala</code> i <code>ala</code>. Sortowanie też ignoruje wielkość liter, lecz zachowuje oryginalny zapis elementów. Każdy test wykonujesz na zaznaczeniu.</p>
-<p>Zastąp tekst tymi dwoma listami i ustaw kursor na początku <code>Ala</code> w drugiej części:</p>
+<p>Zaznacz je i naciśnij <code>Alt+Shift+K</code>. Zostaną <code>Ala</code> i <code>Ola</code>. Przy usuwaniu powtórzeń EdSharp zachowuje pierwszą pisownię imienia.</p>
+<p>Cofnij zmianę przez <code>Ctrl+Z</code>, zaznacz ponownie cztery wiersze i uporządkuj je przez <code>Alt+Shift+O</code>. Przy sortowaniu wielkość liter również nie ma znaczenia. Cofnij zmianę, jeszcze raz zaznacz te wiersze i naciśnij <code>Alt+Shift+Z</code>, żeby odwrócić ich kolejność.</p>
+<h2 id="kroki">A jak będzie przy porównywaniu?</h2>
+<p>Zastąp dotychczasową treść sześcioma wierszami.</p>
 <pre><code class="language-text">Ala
 ala
 Ola
 Ala
 Ala
 ola</code></pre>
-<p><code>Alt+Shift+G</code> tworzy nowe okno z <code>ala</code>, <code>Ola</code>; <code>Alt+Shift+Q</code> tworzy nowe okno z <code>Ala</code>, <code>Ala</code>. Pierwsza lista jest nad bieżącym wierszem, druga od bieżącego wiersza do końca. Duplikaty pierwszej listy zostają, a porównanie jest czułe na wielkość liter.</p>
-<p><strong>Bezpieczny powrót:</strong> wynik jest w nowym oknie; zamknij je bez zapisu, aby nie tworzyć pliku. Plik ćwiczenia pozostaje bez zmian przez samo porównanie.</p>
-<p><a href="../podrecznik.html">Wróć do podręcznika</a>.</p></main>
-<footer>Wygenerowano lokalnie; strona nie pobiera żadnych zasobów z sieci.</footer>
+<p>Ustaw kursor na początku piątego wiersza. Pierwsze cztery wiersze to jedna lista, ostatnie dwa to druga.</p>
+<ol><li>Naciśnij <code>Alt+Shift+G</code>. W nowym oknie przeczytasz <code>ala</code> i <code>Ola</code>. Tej pisowni brakuje na drugiej liście. Zamknij okno wyniku bez zapisywania.</li><li>Sprawdź, czy kursor jest w piątym wierszu, i naciśnij <code>Alt+Shift+Q</code>. Tym razem otrzymasz dwa wiersze z imieniem <code>Ala</code>. Zamknij również to okno bez zapisywania.</li></ol>
+<p>Przy porównywaniu wielkość liter ma znaczenie. W wyniku zachowały się oba wystąpienia imienia z pierwszej listy. Listy, które porównywałeś, pozostały bez zmian.</p>
+<p><a href="../podrecznik.html">Wróć do podręcznika</a></p></main>
+<footer>Podręcznik jest dostępny bez połączenia z internetem.</footer>
 </body></html>

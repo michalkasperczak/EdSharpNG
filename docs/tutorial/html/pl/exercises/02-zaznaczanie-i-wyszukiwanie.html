@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 02 — zaznaczanie i wyszukiwanie</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 2. Zaznaczamy i szukamy</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#eceff2; --muted:#c1cbd3; --link:#91c9ff; --focus:#ffb55c; --panel:#1d2a36; --border:#a8b8c7; } }
 @media (prefers-contrast: more) { :root { --bg:#fff; --fg:#000; --muted:#000; --link:#0000ee; --focus:#000; --panel:#fff; --border:#000; } }
 * { box-sizing:border-box; }
@@ -21,17 +21,19 @@ th, td { border:1px solid var(--border); padding:.5rem; text-align:left; vertica
 footer { border-top:1px solid var(--border); color:var(--muted); font:0.95rem/1.5 system-ui, sans-serif; }
 @media print { body { color:#000; background:#fff; } nav, .pomin { display:none; } a { color:#000; text-decoration:none; } }</style></head>
 <body><a class="pomin" href="#tresc">Przejdź do treści</a>
-<header><p>Podręcznik offline EdSharp — robocza aktualizacja dokumentacji.</p></header>
-<main id="tresc"><h1>Ćwiczenie 02 — zaznaczanie i wyszukiwanie</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ol><li><a href="#kroki">Kroki</a></li></ol></nav><p><strong>Cel.</strong> Zaznaczyć zakres bez myszy i znaleźć tekst bez zmiany dokumentu.</p>
-<h2 id="kroki">Kroki</h2>
-<p>W nowym pliku wpisz:</p>
+<header><p>EdSharpNG – podręcznik do czytania bez połączenia z internetem</p></header>
+<main id="tresc"><h1>Ćwiczenie 2. Zaznaczamy i szukamy</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ul><li><a href="#kroki">Jak zaznaczyć środkowe dwa wiersze</a></li><li><a href="#rozdzial-2">Które „alfa” udało się znaleźć?</a></li></ul></nav>
+<p>W nowym dokumencie wpisz cztery słowa, każde w osobnym wierszu.</p>
 <pre><code class="language-text">alfa
 beta
 alfa
 gamma</code></pre>
-<p>Stań przed <code>beta</code>, naciśnij <code>F8</code>, przejdź strzałką w dół na koniec drugiego <code>alfa</code> i naciśnij <code>Shift+F8</code>. Wpisz <code>alfa</code> po <code>Ctrl+F</code>, potem użyj <code>F3</code> i <code>Shift+F3</code>.</p>
-<p><strong>Sprawdź:</strong> zaznaczenie obejmuje <code>beta</code> i drugi wiersz <code>alfa</code>; wyszukiwanie przechodzi między dwoma wystąpieniami. Po ostatnim trafieniu następne <code>F3</code> komunikuje <code>Not found!</code> i nie zmienia tekstu.</p>
-<p><strong>Bezpieczny powrót:</strong> <code>Ctrl+Shift+F8</code> odtwarza ostatni zakres, a <code>Alt+Shift+F8</code> wraca do pierwotnego punktu <code>F8</code>; po zaznaczaniu w górę może on być dolnym końcem zakresu. Zmian tekstu nie było.</p>
-<p><a href="../podrecznik.html">Wróć do podręcznika</a>.</p></main>
-<footer>Wygenerowano lokalnie; strona nie pobiera żadnych zasobów z sieci.</footer>
+<h2 id="kroki">Jak zaznaczyć środkowe dwa wiersze</h2>
+<p>Ustaw kursor przed słowem <code>beta</code> i naciśnij <code>F8</code>. Przejdź strzałką w dół do drugiego <code>alfa</code>, naciśnij <code>End</code>, a następnie <code>Shift+F8</code>. Masz teraz zaznaczone słowa <code>beta</code> i <code>alfa</code> wraz z końcem wiersza między nimi.</p>
+<p>Naciśnij <code>Alt+Shift+F8</code>, żeby wrócić przed <code>beta</code>. Zaznaczenie możesz odtworzyć przez <code>Ctrl+Shift+F8</code>. Gdybyś zaznaczał od dołu, punkt powrotu znajdowałby się na dole.</p>
+<h2 id="rozdzial-2">Które „alfa” udało się znaleźć?</h2>
+<p>Znieś zaznaczenie i przejdź na początek dokumentu przez <code>Ctrl+Home</code>. W przeciwnym razie możesz szukać tylko w zaznaczonym fragmencie.</p>
+<p>Naciśnij <code>Ctrl+F</code>, wpisz <code>alfa</code> i zatwierdź. Po pierwszym trafieniu naciśnij <code>F3</code>. Trafisz na trzecie słowo. Jeszcze jedno <code>F3</code> i w polskiej wersji usłyszysz „Nie znaleziono!”. Spróbuj teraz poszukać wstecz przez <code>Shift+F3</code>. Żadne ze słów nie zmieniło się przy wyszukiwaniu.</p>
+<p><a href="../podrecznik.html">Wróć do podręcznika</a></p></main>
+<footer>Podręcznik jest dostępny bez połączenia z internetem.</footer>
 </body></html>

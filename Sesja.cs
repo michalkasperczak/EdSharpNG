@@ -218,8 +218,8 @@ sb.Append("Zmieniony=\"" + (okno.Zmieniony ? "Y" : "N") + "\"\r\n");
 // palecie polecen).
 string sTymczasowy = sPlikSesji + ".tmp";
 File.WriteAllText(sTymczasowy, sb.ToString(), new UTF8Encoding(false));
-if (File.Exists(sPlikSesji)) File.Delete(sPlikSesji);
-File.Move(sTymczasowy, sPlikSesji);
+if (File.Exists(sPlikSesji)) File.Replace(sTymczasowy, sPlikSesji, null);
+else File.Move(sTymczasowy, sPlikSesji);
 return true;
 }
 catch { return false; }

@@ -1,12 +1,8 @@
-# Ćwiczenie 07 — Transform Files
+# Ćwiczenie 7. Usuwamy spacje z końców wierszy
 
-**Cel.** Uruchomić bezpieczny Test na kopiach oraz rozpoznać zapis przez Run i Verbose.
+Utwórz folder `transform-kopie`. Skopiuj do niego dwa niewielkie pliki `.md`. Na końcu kilku wierszy w kopiach dopisz po parę spacji i zapisz zmiany. Dzięki temu będzie wiadomo, czego się spodziewać przy wyszukiwaniu.
 
-## Kroki
-
-Utwórz folder `transform-kopie`. Zrób w nim kopie dwóch małych plików `.md`; nie wskazuj własnych dokumentów. W nowym dokumencie wpisz pełne ścieżki do obu kopii, po jednej w wierszu.
-
-Przygotuj plik `usun-spacje.inix`:
+W osobnym pliku `usun-spacje.inix` zapisz poniższy tekst. Po ostatnim znaku równości niczego nie dopisuj.
 
 ```ini
 [Trim trailing whitespace]
@@ -15,12 +11,16 @@ Find=[ \t]+$
 Replace=
 ```
 
-Naciśnij `Alt+=`, wybierz ten plik, a następnie **Test**.
+W nowym dokumencie wpisz pełne ścieżki do obu kopii, po jednej w wierszu. Sprawdź, czy w obu ścieżkach występuje `transform-kopie`.
 
-**Sprawdź:** słyszysz nazwy kopii, nazwę sekcji i liczbę dopasowań; zawartość obu kopii pozostaje identyczna jak przed testem. Wybierz **Run** dopiero po własnym porównaniu kopii. Gdy ma być więcej komunikatów, wybierz **Verbose**: ono też stosuje zmianę, nie jest testem.
+## Najpierw policzmy poprawki
 
-Dopisz osobną sekcję z `Extract=true`, jeśli chcesz zbierać dopasowania. Taka sekcja pisze do schowka, a nie do plików.
+Naciśnij `Alt+=`, wybierz plik `usun-spacje.inix` i skorzystaj z opcji **Test**. Usłyszysz nazwy plików, nazwę sekcji i liczbę dopasowań. Spacje w obu kopiach powinny jeszcze być na swoim miejscu.
 
-**Bezpieczny powrót:** `Run` może zapisać każdą kopię z dopasowaniem, również gdy `Replace` jest puste. Nie ma zbiorczego Undo ani obiecanego rollbacku. Usuń folder kopii i odtwórz go z własnej kopii bezpieczeństwa, zamiast uruchamiać zadanie na pracy użytkownika.
+Jeśli wynik się zgadza, powtórz operację, tym razem wybierając **Run**. Puste pole `Replace` oznacza, że znalezione spacje i tabulatory mają zniknąć. **Verbose** zrobi to samo, podając przy okazji więcej informacji. Obie opcje zapisują pliki z dopasowaniami.
 
-[Wróć do podręcznika](../podrecznik.md).
+Gdybyś chciał jedynie zebrać dopasowania w schowku, użyj osobnej sekcji z `Extract=true`. Działanie tej sekcji nie zmienia plików.
+
+Nie da się cofnąć zmian we wszystkich plikach jednym skrótem. Jeżeli zechcesz powtórzyć ćwiczenie, zrób nowe kopie z zachowanych oryginałów.
+
+[Wróć do podręcznika](../podrecznik.md)

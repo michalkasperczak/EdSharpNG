@@ -1,21 +1,17 @@
-# Ćwiczenie 01 — dokument i zapis
+# Ćwiczenie 1. Co zostało w pliku po zapisaniu notatki?
 
-**Cel.** Utworzyć osobny plik Markdown i sprawdzić zapis pod własną nazwą.
-
-## Kroki
-
-Otwórz nowy dokument, wpisz trzy wiersze:
+Naciśnij `Ctrl+N`. Wpisz trzy wiersze.
 
 ```text
-# Mój pierwszy dokument
-Pierwsze zdanie.
-Drugie zdanie.
+# Spotkanie
+Spotykamy się w sobotę.
+Zaczynamy o dziesiątej.
 ```
 
-Zapisz go przez `Ctrl+Shift+S` jako `cwiczenie-01.md` w nowym folderze ćwiczeń. Dopisz `Trzecie zdanie.` i użyj `Ctrl+S`.
+Naciśnij `Ctrl+Shift+S` i zapisz plik w folderze ćwiczeń pod nazwą `cwiczenie-01.md`. W czwartym wierszu dopisz `Weź ze sobą słuchawki.` i naciśnij `Ctrl+S`.
 
-**Sprawdź:** po ponownym otwarciu pliku są cztery wiersze, a ostatni brzmi `Trzecie zdanie.`.
+Zamknij plik i otwórz go ponownie. Czy słyszysz również zdanie o słuchawkach? Jeśli tak, drugi zapis się udał i w pliku są cztery wiersze.
 
-**Bezpieczny powrót:** zmień jedno słowo i naciśnij `Ctrl+Z`; zapisany plik pozostaje dostępny jako osobny plik ćwiczenia. Nie zapisuj pod nazwą dokumentu roboczego.
+Zmień teraz sobotę na niedzielę. Po naciśnięciu `Ctrl+Z` w tekście znów powinna być sobota.
 
-[Wróć do podręcznika](../podrecznik.md).
+[Wróć do podręcznika](../podrecznik.md)

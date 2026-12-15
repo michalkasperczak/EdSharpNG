@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 05 — trwała biblioteka snippetów i ZIP</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ćwiczenie 5. Podpis, którego nie trzeba za każdym razem wpisywać</title><style>:root { --bg:#ffffff; --fg:#18232d; --muted:#4e5d68; --link:#004c98; --focus:#8a3b00; --panel:#edf5ff; --border:#64748b; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#eceff2; --muted:#c1cbd3; --link:#91c9ff; --focus:#ffb55c; --panel:#1d2a36; --border:#a8b8c7; } }
 @media (prefers-contrast: more) { :root { --bg:#fff; --fg:#000; --muted:#000; --link:#0000ee; --focus:#000; --panel:#fff; --border:#000; } }
 * { box-sizing:border-box; }
@@ -21,15 +21,14 @@ th, td { border:1px solid var(--border); padding:.5rem; text-align:left; vertica
 footer { border-top:1px solid var(--border); color:var(--muted); font:0.95rem/1.5 system-ui, sans-serif; }
 @media print { body { color:#000; background:#fff; } nav, .pomin { display:none; } a { color:#000; text-decoration:none; } }</style></head>
 <body><a class="pomin" href="#tresc">Przejdź do treści</a>
-<header><p>Podręcznik offline EdSharp — robocza aktualizacja dokumentacji.</p></header>
-<main id="tresc"><h1>Ćwiczenie 05 — trwała biblioteka snippetów i ZIP</h1><nav aria-labelledby="contents"><h2 id="contents">Spis treści</h2><ol><li><a href="#kroki">Kroki</a></li><li><a href="#oczekiwany-wynik">Oczekiwany wynik</a></li><li><a href="#bezpieczny-powr-t">Bezpieczny powrót</a></li></ol></nav><aside class="notice"><strong>DRAFT docelowego menu PL/EN.</strong> Używaj nowego pliku oraz testowego folderu i ZIP-a, nie własnej biblioteki produkcyjnej.</aside>
-<p><strong>Cel.</strong> Ustawić trwały folder, zapisać i rozwinąć snippet oraz poznać jawny eksport/import ZIP.</p>
-<h2 id="kroki">Kroki</h2>
-<ol><li>Naciśnij <code>Ctrl+,</code>. W <strong>Ustawienia > Opcje konfiguracji…</strong> znajdź <strong>Folder biblioteki fragmentów</strong>, wybierz <strong>Przeglądaj…</strong> i wskaż istniejący folder testowy. Zatwierdź.</li><li>W nowym pliku wpisz <code>Pozdrawiam,</code>, zaznacz tekst i użyj <code>Alt+S</code> (<strong>Zapisz Snippet…</strong>); nazwij go <code>podpis</code>.</li><li>W nowym miejscu użyj <code>Alt+V</code> (<strong>Wstaw Snippet…</strong>). <code>Alt+Shift+V</code> (<strong>Edytuj Snippet…</strong>) otwiera plik do odczytu lub edycji.</li><li>Usuń wstawienie, wpisz <code>podpis</code> przed kursorem i naciśnij <code>Ctrl+Shift+Space</code> (<strong>Rozwiń Snippet</strong>).</li><li>W <strong>Narzędzia > Snippety</strong> wybierz <strong>Eksportuj bibliotekę Snippetów…</strong>, zapisz testowy ZIP poza folderem biblioteki. Dla testowego importu wybierz <strong>Importuj bibliotekę Snippetów…</strong> i świadomie wskaż politykę kolizji.</li></ol>
-<h2 id="oczekiwany-wynik">Oczekiwany wynik</h2>
-<p>Jeden folder jest używany przez zapis, wstawianie, edycję, tokeny i ręczne rozwijanie. Pełna nazwa ma pierwszeństwo, potem prefiks, na końcu fragment; wiele trafień wymaga wyboru. Import ZIP pyta: pomiń, zachowaj oba albo zastąp z kopią zapasową. Pusty wybór folderu oznacza dotychczasowy <code>Snippets\Default</code>; jawnie niedostępny folder zgłasza błąd bez cichego fallbacku.</p>
-<h2 id="bezpieczny-powr-t">Bezpieczny powrót</h2>
-<p><code>Ctrl+Z</code> cofa wstawienie w bieżącym dokumencie. Przed importem zachowaj własną kopię folderu i anuluj zamiast zgadywać politykę kolizji. <code>Ctrl+Space</code> tylko zaznacza ciąg bez spacji — nie rozwija snippetu.</p>
-<p><a href="../podrecznik.html">Wróć do podręcznika</a>.</p></main>
-<footer>Wygenerowano lokalnie; strona nie pobiera żadnych zasobów z sieci.</footer>
+<header><p>EdSharpNG – podręcznik do czytania bez połączenia z internetem</p></header>
+<main id="tresc"><h1>Ćwiczenie 5. Podpis, którego nie trzeba za każdym razem wpisywać</h1>
+<p>Załóż pusty folder na fragmenty do ćwiczeń. Jeśli masz już własną bibliotekę, zapamiętaj jej położenie, żeby po ćwiczeniu wrócić do poprzedniego ustawienia.</p>
+<ol><li>Naciśnij <code>Ctrl+,</code> (<strong>Ustawienia &gt; Opcje konfiguracji…</strong>). W polu <strong>Folder biblioteki fragmentów</strong> wybierz <strong>Przeglądaj…</strong>, wskaż przygotowany folder i zatwierdź.</li><li>W nowym dokumencie wpisz <code>Pozdrawiam,</code>, a w następnym wierszu swoje imię. Zaznacz oba wiersze. Naciśnij <code>Alt+S</code> (<strong>Zapisz Snippet…</strong>) i wpisz nazwę <code>podpis</code>.</li><li>W innym miejscu użyj <code>Alt+V</code> (<strong>Wstaw Snippet…</strong>) i wybierz podpis. Wstawienie cofniesz przez <code>Ctrl+Z</code>. Sam podpis nadal znajdziesz w bibliotece pod <code>Alt+Shift+V</code> (<strong>Edytuj Snippet…</strong>).</li><li>Wróć do notatki, wpisz <code>podpis</code> i bez dodawania spacji naciśnij <code>Ctrl+Shift+Space</code> (<strong>Rozwiń Snippet</strong>). Czy pojawiło się również Twoje imię? Jeśli zaznaczyłeś jedynie słowo, sprawdź, czy nacisnąłeś Shift. Samo <code>Ctrl+Space</code> zaznacza ciąg znaków bez spacji.</li></ol>
+<h2 id="kroki">Co się stanie z drugim podpisem?</h2>
+<p>W menu <strong>Narzędzia &gt; Snippety</strong> wybierz <strong>Eksportuj bibliotekę Snippetów…</strong>. Zapisz plik ZIP poza folderem biblioteki. Zachowaj też kopię folderu przed importem.</p>
+<p>Wybierz <strong>Importuj bibliotekę Snippetów…</strong> i wskaż ten sam ZIP. Masz już fragment o nazwie <code>podpis</code>. EdSharp zapyta, czy go pominąć, zachować oba, czy zastąpić dotychczasowy z utworzeniem kopii zapasowej. Możesz teraz anulować import.</p>
+<p>Przywróć poprzednie ustawienie folderu. Puste pole oznacza <code>Snippets\Default</code>. Jeśli wpiszesz ścieżkę do niedostępnego folderu, program zgłosi błąd.</p>
+<p><a href="../podrecznik.html">Wróć do podręcznika</a></p></main>
+<footer>Podręcznik jest dostępny bez połączenia z internetem.</footer>
 </body></html>

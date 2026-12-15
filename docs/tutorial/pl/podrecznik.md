@@ -1,148 +1,155 @@
-# EdSharpNG 5.0.142: podręcznik offline — DRAFT nowego menu PL/EN
+# EdSharpNG 5.0.144 – podręcznik do pracy z tekstem
 
-> **DRAFT nieopublikowanej wersji.** Ten podręcznik opisuje docelowy, zamrożony model menu PL/EN, a nie bieżące wydanie zainstalowane u Michała. Nie oznacza wykonania ćwiczeń w GUI ani pomiaru żywego NVDA. Pracuj na nowym pliku lub kopii ćwiczenia, nigdy na własnym dokumencie.
+Załóżmy, że po spotkaniu mamy do napisania krótką notatkę. Na razie przyda się kilka zdań, za chwilę dojdzie lista spraw do załatwienia, a na końcu podpis, który wpisujemy po raz kolejny. Przy tej okazji poznamy kilka możliwości EdSharpa.
+
+Możesz też zacząć od razu od interesującego Cię rozdziału. Do ćwiczeń załóż osobny folder. Wersja podręcznika jest robocza, więc nazwy niektórych pozycji menu mogą się różnić od tych, które znajdziesz u siebie.
 
 <!-- lesson: document-save -->
 ## 1. Dokument i zapis
 
-**Cel.** Utworzyć mały dokument Markdown i zachować go pod własną nazwą.
+Naciśnij `Ctrl+N`. Wpisz tytuł spotkania i dwa zdania. Gdy zechcesz wrócić do tej notatki za kilka dni, pewnie łatwiej będzie Ci ją znaleźć po nazwie niż po pierwszym zdaniu.
 
-1. Naciśnij `Ctrl+N`, wpisz tytuł i dwa zdania.
-2. Naciśnij `Ctrl+Shift+S`, wybierz folder ćwiczeń i nazwę `notatka.md`.
-3. Dopisz trzecie zdanie i naciśnij `Ctrl+S`.
+Naciśnij `Ctrl+Shift+S`, wybierz folder ćwiczeń i nadaj plikowi nazwę `notatka.md`. Rozszerzenie `.md` przyda się za chwilę, gdy zechcemy skorzystać z podglądu Markdown.
 
-**Oczekiwany wynik.** Jest osobny plik `notatka.md` z trzema zdaniami. `Ctrl+S` zapisuje bieżący dokument, a `Ctrl+Shift+S` pyta o nową nazwę.
+Dopisz trzecie zdanie i naciśnij `Ctrl+S`. EdSharp zna już nazwę pliku, więc zapisze zmiany w tym samym miejscu. Gdybyś chciał zachować obie wersje, przed zapisaniem zmian wybierz ponownie `Ctrl+Shift+S` i podaj inną nazwę.
 
-**Bezpieczny powrót.** `Ctrl+Z` cofa ostatnią zmianę; zamknięcie bez zapisu pozwala odrzucić niezapisane zmiany. To nie zastępuje własnej kopii pliku.
+Jeśli otworzyłeś plik z uniksowymi końcami wierszy, EdSharp zachowa je przy zapisie. Gdy program zgłosi, że plik zmienił się na dysku, a chcesz porównać obie wersje, zapisz swoją pod inną nazwą.
 
-Ćwiczenie: [01 — dokument i zapis](exercises/01-dokument-i-zapis.md).
+Ostatnią zmianę tekstu cofniesz klawiszami `Ctrl+Z`. Przy zamykaniu pliku możesz też zrezygnować z zapisania wszystkich zmian od ostatniego zapisu.
+
+[Ćwiczenie 1. Zapisujemy notatkę i sprawdzamy, co w niej zostało](exercises/01-dokument-i-zapis.md)
 
 <!-- lesson: selection-search -->
 ## 2. Zaznaczanie i wyszukiwanie
 
-**Cel.** Zaznaczyć dwa wiersze bez myszy i znaleźć powtarzające się słowo.
+Przy dłuższym fragmencie wygodnie jest najpierw zaznaczyć sobie miejsce, od którego zaczniemy. Naciśnij tam `F8`. Teraz możesz już spokojnie czytać tekst. Kiedy dojdziesz do końca interesującego Cię fragmentu, naciśnij `Shift+F8`.
 
-1. Ustaw kursor przed pierwszym wierszem i naciśnij `F8`.
-2. Przejdź na koniec zakresu i naciśnij `Shift+F8`.
-3. Użyj `Ctrl+F`, a potem `F3` lub `Shift+F3`.
+Jeśli zgubisz zaznaczenie, odtworzysz je przez `Ctrl+Shift+F8`. A gdy zechcesz wrócić dokładnie tam, gdzie nacisnąłeś `F8`, użyj `Alt+Shift+F8`. Ma to znaczenie zwłaszcza wtedy, gdy zaznaczałeś tekst w górę. Miejsce, od którego zacząłeś, jest wówczas na dole.
 
-**Oczekiwany wynik.** Zaznaczenie biegnie od punktu `F8` do kursora; wyszukiwanie nie zmienia tekstu. `Alt+F3` szuka tekstu pod kursorem albo zaznaczenia.
+Słowa możesz poszukać przez `Ctrl+F`. Jeżeli masz je już pod kursorem albo zaznaczyłeś szukany tekst, użyj `Alt+F3`. Do następnego wystąpienia przejdziesz klawiszem `F3`, do poprzedniego skrótem `Shift+F3`.
 
-**Bezpieczny powrót.** `Ctrl+Shift+F8` odtwarza poprzedni zakres, a `Alt+Shift+F8` wraca do pierwotnego punktu `F8`; po zaznaczaniu w górę może on być dolnym końcem zakresu.
-
-Ćwiczenie: [02 — zaznaczanie i wyszukiwanie](exercises/02-zaznaczanie-i-wyszukiwanie.md).
+[Ćwiczenie 2. Zaznaczamy dwa wiersze i szukamy powtarzającego się słowa](exercises/02-zaznaczanie-i-wyszukiwanie.md)
 
 <!-- lesson: markdown-preview -->
 ## 3. Markdown i podgląd
 
-**Cel.** Zapisać nagłówek, listę i łącze, a potem sprawdzić podgląd.
+Otwórz naszą notatkę. Na początku wiersza z tytułem wpisz znak kratki i spację, tak by cały wiersz brzmiał `# Spotkanie`. Zostaw pusty wiersz, a w następnym wpisz `- kawa`.
 
-1. W pliku `.md` wpisz `# Spotkanie`, pusty wiersz i `- kawa`.
-2. Użyj `Escape`, aby przełączyć tekstowy podgląd Markdown; drugi `Escape` wraca do edycji.
-3. Po zapisie użyj `F5` albo w docelowym menu **Widok** wybierz **Podgląd Markdown w przeglądarce**.
+Naciśnij `Escape`. Usłyszysz „Podgląd”. Możesz teraz przeczytać notatkę w samym EdSharpie, bez otwierania przeglądarki. Drugie naciśnięcie `Escape` przywraca edycję. Usłyszysz „Edycja”, a w tekście nadal będą wpisane wcześniej znaki Markdown.
 
-**Oczekiwany wynik.** `Escape` pokazuje tekstowy `MarkdownReviewTextBox`, nie WebView. `F5` otwiera zapisany dokument w domyślnej przeglądarce. W **Widok** są też **Zawijanie wierszy** i **Wyłącz zawijanie wierszy**.
+Przypuśćmy, że w trakcie pisania chcesz zajrzeć na koniec dokumentu, a potem pisać dalej w miejscu, w którym przerwałeś. Wejdź do podglądu przez `Shift+Escape`. Usłyszysz „Podgląd odłączony”. Po przeczytaniu końcówki naciśnij `Escape`. Wrócisz do poprzedniego miejsca edycji. W otwartym podglądzie `Shift+Escape` przełącza między podglądem odłączonym a zsynchronizowanym.
 
-**Bezpieczny powrót.** `Escape` opuszcza podgląd; `Ctrl+Z` po powrocie cofa tylko zmianę tekstu.
+Gdy w czasie czytania przełączysz się do innego programu, po powrocie przez Alt+Tab powinieneś nadal być w podglądzie. Jeśli chcesz dalej czytać, wystarczy strzałka. Escape przyda się dopiero wtedy, kiedy zechcesz wrócić do pisania.
 
-Ćwiczenie: [03 — Markdown i podgląd](exercises/03-markdown-i-podglad.md).
+A jak tekst będzie wyglądał w przeglądarce? Zapisz plik i naciśnij `F5`. W menu **Widok** znajdziesz **Podgląd Markdown w przeglądarce**, a także polecenia **Zawijanie wierszy** i **Wyłącz zawijanie wierszy**.
+
+[Ćwiczenie 3. Czytamy notatkę i wracamy do pisania](exercises/03-markdown-i-podglad.md)
 
 <!-- lesson: tasks-tables -->
 ## 4. Zadania i tabele
 
-**Cel.** Utworzyć checklistę i małą tabelę w nowym pliku.
+Zazwyczaj po spotkaniu ktoś ma do kogoś zadzwonić, coś wysłać albo o czymś przypomnieć. Wpisz każdą taką sprawę w osobnym wierszu, zaznacz te wiersze i naciśnij `Ctrl+Shift+F2`.
 
-1. Użyj `Ctrl+Shift+F2`, aby utworzyć listę zadań.
-2. Naciśnij `Ctrl+Shift+X`, aby zmienić stan zadania; `Alt+Shift+F2` podaje postęp.
-3. Użyj `Ctrl+Shift+T`, podaj dane kreatora i zatwierdź `Ctrl+Enter`.
+Kiedy już zadzwonisz, ustaw kursor w odpowiednim wierszu i naciśnij `Ctrl+Shift+X`. Usłyszysz „Wykonane”. Gdyby się okazało, że trzeba jeszcze raz zadzwonić, naciśnij ten sam skrót. Usłyszysz „Niewykonane”. Postęp sprawdzisz przez `Alt+Shift+F2`.
 
-**Oczekiwany wynik.** W docelowym menu **Przegląd > Zadania** dynamiczna pozycja mówi **Oznacz jako wykonane** albo **Oznacz jako niewykonane**. Pomoc i paleta nazywają tę samą komendę neutralnie: **Przełącz wykonanie zadania**. Po przełączeniu aplikacja komunikuje skutek: **Wykonane** albo **Niewykonane**. Tabela jest w bieżącym dokumencie; w nowym menu polecenie to **Wstawianie > Wstaw tabelę…**.
+W menu **Przegląd > Zadania** nazwa podpowiada, co możesz zrobić z bieżącym zadaniem. Będzie to **Oznacz jako wykonane** albo **Oznacz jako niewykonane**. W pomocy i w palecie szukaj nazwy **Przełącz wykonanie zadania**.
 
-**Bezpieczny powrót.** `Ctrl+Z` cofa ostatnią operację tylko w pliku ćwiczenia.
+Jeśli przy każdej sprawie chcesz dopisać nazwisko i termin, przyda się tabela. Wybierz **Wstawianie > Wstaw tabelę…** albo naciśnij `Ctrl+Shift+T`. Wypełnij pola i zatwierdź przez `Ctrl+Enter`. Tabela trafi do dokumentu. Ostatnią zmianę możesz cofnąć przez `Ctrl+Z`.
 
-Ćwiczenie: [04 — zadania i tabela](exercises/04-zadania-i-tabela.md).
+[Ćwiczenie 4. Dwa zadania i mała tabela](exercises/04-zadania-i-tabela.md)
 
 <!-- lesson: snippets -->
-## 5. Snippety: trwały folder, ZIP i rozwijanie
+## 5. Snippety, czyli teksty, które często wpisujemy
 
-**Cel.** Wybrać jeden trwały folder biblioteki, zapisać snippet, wstawić go, a potem bezpiecznie wyeksportować lub zaimportować ZIP.
+Ile razy zdarza Ci się wpisywać ten sam podpis, adres czy kilka słów na zakończenie listu? Taki fragment można zapisać raz, nadać mu nazwę i wstawiać w miarę potrzeby. W EdSharpie nazywa się on snippetem.
 
-1. Naciśnij `Ctrl+,`. W docelowym **Ustawienia > Opcje konfiguracji…** wybierz **Folder biblioteki fragmentów** i przyciskiem **Przeglądaj…** wskaż istniejący trwały folder, np. własny folder dokumentów. Zatwierdź zmianę.
-2. Zaznacz tekst testowy i użyj `Alt+S` (**Zapisz Snippet…**). Wstaw go przez `Alt+V` (**Wstaw Snippet…**), a otwórz do edycji przez `Alt+Shift+V` (**Edytuj Snippet…**).
-3. Wpisz fragment nazwy bezpośrednio przed kursorem i użyj `Ctrl+Shift+Space` (**Rozwiń Snippet**).
-4. W **Narzędzia > Snippety** wybierz **Eksportuj bibliotekę Snippetów…**, zapisz ZIP poza biblioteką, a następnie wybierz **Importuj bibliotekę Snippetów…** dla kontrolnego ZIP-a.
+### Gdzie zapisywać fragmenty
 
-**Oczekiwany wynik.** Ten sam folder służy do zapisu, wstawiania, edycji, tokenów i ręcznego rozwijania. Pusty wybór używa dotychczasowego `Snippets\Default`; wskazany, niedostępny folder zgłasza błąd, nie przełącza się po cichu. Rozwijanie preferuje pełną nazwę, potem prefiks, a na końcu fragment; kilka trafień wymaga wyboru. Import ZIP pyta o kolizje: pomiń, zachowaj oba albo zastąp z kopią zapasową. Eksport tworzy ZIP, nie nowe drzewo bibliotek.
+Wybierz **Ustawienia > Opcje konfiguracji…** (`Ctrl+,`). W polu **Folder biblioteki fragmentów** przyciskiem **Przeglądaj…** wskaż istniejący folder, w którym chcesz przechowywać swoje teksty, i zatwierdź wybór. Jeśli pozostawisz pole puste, EdSharp skorzysta z `Snippets\Default`. Jeśli wskażesz folder, który później stanie się niedostępny, program zgłosi błąd.
 
-**Bezpieczny powrót.** `Ctrl+Z` cofa wstawienie w bieżącym dokumencie. Przed importem zachowaj własną kopię folderu; po anulowaniu dialogu pliki nie powinny być zmieniane. `Ctrl+Space` nadal zaznacza ciąg bez spacji — nie rozwija snippetu.
+Z tego samego folderu korzystają polecenia zapisu, wstawiania, edycji i rozwijania fragmentów oraz obsługa tokenów.
 
-Ćwiczenie: [05 — snippety](exercises/05-snippety.md).
+### Jak wstawić podpis
+
+1. Zaznacz podpis i naciśnij `Alt+S` (**Zapisz Snippet…**). Nazwij go `podpis`.
+2. Przejdź do miejsca, gdzie chcesz go wstawić. Naciśnij `Alt+V` (**Wstaw Snippet…**) i wybierz podpis z listy.
+3. Jeżeli chcesz zmienić sam wzór podpisu, naciśnij `Alt+Shift+V` (**Edytuj Snippet…**).
+
+Możesz też wpisać `podpis` i od razu nacisnąć `Ctrl+Shift+Space` (**Rozwiń Snippet**). EdSharp sprawdzi kolejno pełną nazwę, jej początek i fragment. Jeżeli pasuje kilka nazw, wybierzesz jedną z listy. Zwróć uwagę na Shift. Samo `Ctrl+Space` zaznacza ciąg znaków bez spacji.
+
+### Jak przenieść bibliotekę
+
+W menu **Narzędzia > Snippety** wybierz **Eksportuj bibliotekę Snippetów…**. Plik ZIP zapisz poza folderem biblioteki. Na drugim komputerze skorzystaj z polecenia **Importuj bibliotekę Snippetów…**.
+
+Jeżeli masz już fragment o takiej samej nazwie, możesz go pominąć, zachować oba albo zastąpić dotychczasowy z utworzeniem kopii zapasowej. W razie wątpliwości anuluj import. Przed importem zachowaj własną kopię folderu. `Ctrl+Z` cofnie wstawienie podpisu w tekście, ale nie przywróci poprzedniej biblioteki.
+
+[Ćwiczenie 5. Zapisujemy podpis i przenosimy go w pliku ZIP](exercises/05-snippety.md)
 
 <!-- lesson: lists -->
-## 6. Operacje listowe
+## 6. Porządkowanie i porównywanie list
 
-**Cel.** Pracować na zaznaczonych wierszach i porównać dwie listy.
+Na liście uczestników ktoś wpisał tę samą osobę dwa razy, raz wielką, raz małą literą. Zaznacz wiersze z nazwiskami i naciśnij `Alt+Shift+K`. Program pozostawi pierwszą pisownię. `Alt+Shift+O` porządkuje pozycje bez rozróżniania wielkich i małych liter, a `Alt+Shift+Z` odwraca ich kolejność. Zaznacz tylko listę, bo bez zaznaczenia polecenie może objąć cały dokument. Ostatnią zmianę cofniesz przez `Ctrl+Z`.
 
-1. Zaznacz zakres; użyj `Alt+Shift+O`, `Alt+Shift+Z` albo `Alt+Shift+K`.
-2. Dla porównania ustaw kursor: pierwsza lista jest nad bieżącym wierszem, druga od niego do końca.
-3. Użyj `Alt+Shift+G` albo `Alt+Shift+Q`.
+A jeśli mamy dwie listy, na przykład osób zaproszonych i tych, które już odpowiedziały? Wpisz jedną pod drugą i ustaw kursor w pierwszym wierszu drugiej listy. Do pierwszej należy wszystko powyżej kursora, do drugiej cały bieżący wiersz i dalsza część dokumentu.
 
-**Oczekiwany wynik.** Sortowanie i usuwanie duplikatów ignorują wielkość liter i zostawiają pierwszą pisownię. Porównania dwóch list zachowują kolejność i duplikaty pierwszej listy, lecz są czułe na wielkość liter. Nowe menu umieszcza je w **Narzędzia > Przekształcenia tekstu**.
+- `Alt+Shift+G` – kto z pierwszej listy nie figuruje na drugiej?
+- `Alt+Shift+Q` – kto jest na obu listach?
 
-**Bezpieczny powrót.** Zrób ćwiczenie w kopii; `Ctrl+Z` cofa ostatnią zmianę tekstu.
+Wynik pojawi się w nowym oknie. Przy porównywaniu wielkość liter ma znaczenie. W wyniku pozostaną kolejność i powtórzenia z pierwszej listy. Oba polecenia znajdziesz w menu **Narzędzia > Przekształcenia tekstu**.
 
-Ćwiczenie: [06 — listy](exercises/06-listy.md).
+[Ćwiczenie 6. Dlaczego Ala i ala dają różne wyniki](exercises/06-listy.md)
 
 <!-- lesson: transform-files -->
-## 7. Przekształć pliki: najpierw kopie i Test
+## 7. Ta sama poprawka w kilku plikach
 
-**Cel.** Uruchomić zadanie znajdowania i zastępowania wyłącznie na kopiach plików.
+Zanim poprawisz coś w kilku plikach naraz, sprawdź, w ilu miejscach EdSharp zamierza to zrobić. Do pierwszej próby przygotuj kopie w osobnym folderze. W nowym dokumencie wpisz pełne ścieżki do kopii, każdą w osobnym wierszu.
 
-1. Przygotuj kopie w osobnym folderze oraz dokument z ich pełnymi ścieżkami, po jednej w wierszu.
-2. Użyj `Alt+=` albo **Narzędzia > Przekształcenia tekstu > Przekształć pliki** i wybierz plik `.inix`.
-3. Najpierw wybierz **Test**, potem dopiero **Run** lub **Verbose**.
+Naciśnij `Alt+=` lub wybierz **Narzędzia > Przekształcenia tekstu > Przekształć pliki**. Wskaż plik `.inix` z opisem zmian. Do wyboru masz trzy możliwości.
 
-**Oczekiwany wynik.** **Test** liczy dopasowania bez zapisu. **Run** zapisuje pliki z dopasowaniem. **Verbose** także zapisuje pliki i dodatkowo wypisuje sekcje oraz liczbę dopasowań. `Extract=true` zbiera dopasowania do schowka bez modyfikacji.
+- **Test** – policzy dopasowania, zostawiając pliki bez zmian. Od tego zacznij.
+- **Run** – zapisze zmiany w plikach, w których znalazł szukany tekst.
+- **Verbose** – również zapisze zmiany, a dodatkowo poda nazwy sekcji i liczbę dopasowań.
 
-**Bezpieczny powrót.** Nie ma obiecanego pełnego Undo ani transakcji rollbacku wielu plików. Zachowaj własną kopię przed `Run` lub `Verbose`; w razie potrzeby usuń tylko folder kopii i odtwórz go z backupu.
+Sekcja z `Extract=true` zbiera dopasowania do schowka bez zmieniania plików. Nie cofniesz jednym poleceniem poprawek w wielu plikach. Zachowaj oryginały, żeby w razie potrzeby móc ponowić próbę na świeżych kopiach.
 
-Ćwiczenie: [07 — Transform Files](exercises/07-transform-files.md).
+[Ćwiczenie 7. Usuwamy zbędne spacje na końcu wierszy](exercises/07-transform-files.md)
 
 <!-- lesson: updates-settings-and-file-lists -->
-## 8. Sprawdzone aktualizacje, odzyskiwanie, ustawienia i listy plików
+## 8. Pomoc, aktualizacje, ustawienia i listy plików
 
-**Cel.** Rozróżnić zabezpieczenie aktualizacji, awarii i przenoszenia ustawień na inny komputer oraz szybko poruszać się po liście plików bez zmiany pozostałych klawiszy.
+### Jak wrócić do tego podręcznika
 
-### Pomoc offline
+Naciśnij `Ctrl+Alt+F1` albo wybierz **Pomoc > Podręcznik**. W polskiej wersji EdSharpa otworzy się podręcznik po polsku, w angielskiej po angielsku. Do czytania nie potrzebujesz internetu. Samo `F1` (**Pomoc > Dokumentacja**) otwiera plik `EdSharp.htm`, a skrót **EdSharpNG Tutorial** w menu Start prowadzi do starszego `Tutorial.htm`.
 
-`Pomoc > Dokumentacja` (`F1`) otwiera zainstalowany, lokalny plik `EdSharp.htm`. `Pomoc > Podręcznik` (`Ctrl+Alt+F1`) otwiera ten podręcznik offline z `docs\tutorial\html`: `pl\podrecznik.html` dla polskiego interfejsu albo `en\handbook.html` dla angielskiego. Strony nie pobierają zasobów z sieci. Istniejący skrót menu Start **EdSharpNG Tutorial** nadal prowadzi osobno do starego `Tutorial.htm`; do tego podręcznika PL/EN użyj `Pomoc > Podręcznik`.
+### Co się stanie z otwartymi dokumentami przy aktualizacji
 
-### Sprawdzona aktualizacja programu i odzyskiwanie
+Naciśnij `F11` (**Pomoc > Aktualizacja wersji**). EdSharp pobierze instalator i porówna jego sumę SHA-256 z opublikowaną. Jeśli się nie zgadzają, instalator się nie uruchomi.
 
-`F11` (**Pomoc > Aktualizacja wersji**) jest ręczną drogą aktualizacji. EdSharp pobiera instalator, sprawdza jego opublikowaną sumę SHA-256 i nie uruchamia go, gdy kontrola się nie powiedzie. Zanim zaakceptowana aktualizacja zamknie program, EdSharp tworzy jednorazowy checkpoint aktualizacji otwartych dokumentów — z tekstem, zaznaczeniem i zakładkami — aby po aktualizacji odtworzyć tę pracę.
+Przed zamknięciem programu na czas zaakceptowanej aktualizacji EdSharp zapamięta tekst otwartych dokumentów, zaznaczenia i zakładki, żeby odtworzyć je po aktualizacji. Ta kopia służy tylko do tego jednego przejścia między wersjami. Ważne pliki zapisz też we własnym zakresie.
 
-Opcja konfiguracji **Automatycznie instaluj sprawdzoną aktualizację przy następnym zwykłym uruchomieniu** jest domyślnie wyłączona. Po jej włączeniu EdSharp może w tle pobrać i sprawdzić nowszy instalator. Uruchomi tylko przygotowaną, sprawdzoną paczkę przy późniejszym zwykłym starcie, przed otwarciem dokumentu. Start odzyskiwania ani plik otwierany z wiersza polecenia nigdy nie wywołują tej automatycznej instalacji.
+Opcja **Automatycznie instaluj sprawdzoną aktualizację przy następnym zwykłym uruchomieniu** jest domyślnie wyłączona. Jeśli ją włączysz, EdSharp może wcześniej pobrać i sprawdzić instalator w tle. Zainstaluje przygotowaną aktualizację przy kolejnym zwykłym uruchomieniu, przed otwarciem dokumentu. Pominie ją, gdy odzyskujesz pracę albo otwierasz plik z wiersza polecenia.
 
-Checkpoint aktualizacji służy wyłącznie jednej aktualizacji: nie jest ogólnym archiwum dokumentów ani przenośną kopią profilu. Ważne dokumenty zachowuj także we własnych kopiach.
+### Co po przerwie w pracy albo po awarii
 
-`Ustawienia > Ciągłość pracy` to osobna funkcja. Jej opcja **Restore open files and cursor positions on startup** odtwarza poprzednią sesję. **Auto save a recovery copy of unsaved changes** zapisuje kopię odzyskiwania w katalogu danych EdSharpa; nie nadpisuje Twojego dokumentu na dysku. Służy do odzyskiwania po awarii, restarcie albo zaniku zasilania, nie do tworzenia kopii każdego dokumentu, każdej poprzedniej wersji ani całego profilu.
+W menu **Ustawienia > Ciągłość pracy** znajdziesz dwie przydatne opcje.
 
-Aby zrobić osobną kopię profilu, zamknij EdSharp i skopiuj `%APPDATA%\EdSharp` w bezpieczne miejsce. Osobno skopiuj dokumenty oraz foldery fragmentów i pliki konfiguracji przechowywane gdzie indziej. Kopia profilu nie obejmuje plików spoza tego folderu. Przed przywróceniem profilu na tym samym komputerze zamknij program i zachowaj kopię bieżącego profilu.
+- **Restore open files and cursor positions on startup** – przy kolejnym uruchomieniu wrócisz do otwartych plików i miejsc, w których skończyłeś czytać.
+- **Auto save a recovery copy of unsaved changes** – EdSharp zapisuje osobną kopię zmian w swoim katalogu danych. Przyda się choćby po zaniku zasilania. Plik na dysku pozostaje bez zmian, dopóki sam go nie zapiszesz.
 
-### Ustawienia przenośne nie są danymi odzyskiwania
+Jeśli chcesz zachować cały profil, zamknij EdSharp i skopiuj `%APPDATA%\EdSharp` w bezpieczne miejsce. Osobno skopiuj dokumenty, fragmenty i pliki konfiguracji, które trzymasz poza tym folderem. Przed przywróceniem profilu zamknij program i zachowaj kopię obecnego folderu.
 
-Użyj `Ustawienia > Eksportuj ustawienia…`, aby utworzyć `EdSharpNG-settings.json` poza profilem EdSharpNG, a `Ustawienia > Importuj ustawienia…`, aby zastosować go w innej instalacji. JSON zawiera wybrane preferencje interfejsu i własne przypisania skrótów. Import zastępuje te skróty i zachowuje kopię bieżących ustawień, jeśli plik ustawień istnieje; skróty działają od razu, a część preferencji zacznie obowiązywać po kolejnym uruchomieniu.
+### Jak przenieść skróty na drugi komputer
 
-JSON nie jest żywą kopią profilu. **Nie** eksportuje dokumentów, historii dokumentów, `Data`, `Recent`, `Favorites`, `Tokens`, danych sesji i odzyskiwania, dzienników diagnostycznych ani wyboru automatycznej instalacji. Import również nie zmienia dokumentów ani historii. Gdy aktywny `EdSharp.inix` nadpisuje importowaną opcję, EdSharp nie importuje niczego; przed ponowną próbą sprawdź aktywną konfigurację.
+Wybierz **Ustawienia > Eksportuj ustawienia…** i zapisz `EdSharpNG-settings.json` poza folderem profilu. Na drugim komputerze wybierz **Ustawienia > Importuj ustawienia…**. Program zachowa kopię dotychczasowego pliku ustawień, jeśli taki plik istnieje. Zaimportowane skróty zastąpią dotychczasowe od razu. Część ustawień interfejsu zacznie działać po ponownym uruchomieniu programu.
 
-### Szybka nawigacja prefiksem nazwy na listach wyboru
+W pliku znajdziesz wybrane ustawienia i przypisania skrótów. Poza nim zostają dokumenty, historia, listy ostatnich i ulubionych plików, tokeny, dane sesji i odzyskiwania, dzienniki diagnostyczne oraz decyzja o automatycznej instalacji. Import nie zmienia dokumentów ani historii. Jeżeli używany plik `EdSharp.inix` narzuca wartość którejś z importowanych opcji, program przerwie cały import. Sprawdź tę konfigurację przed kolejną próbą.
 
-Na listach **Ostatnie** (`Alt+R`) i **Ulubione** (`Alt+L`) wpisuj prefiks nazwy, aby przejść do pozycji. Na przykład szybko wpisz `A`, a potem `U`, aby wybrać `Audio...`. Te listy plików dopasowują rzeczywistą nazwę pliku (basename), a nie ścieżkę folderu ani ozdobny wiersz listy. Ta sama nawigacja prefiksem działa na innych listach wyboru tego typu.
+### Pamiętam tylko kawałek nazwy pliku
 
-Gdy dłuższy prefiks nie daje już dopasowania, kolejne naciśnięcie tej samej litery zachowuje znane przechodzenie po pozycjach z jedną literą. `Ctrl+J` pozostaje alternatywą szukania fragmentu bez rozróżniania wielkości liter: wpisz fragment, potem użyj `F3` dla następnego albo `Shift+F3` dla poprzedniego dopasowania. Polecenia z Ctrl/Alt i klawisze edycji zachowują dotychczasowe działanie.
+Otwórz listę **Ostatnie** (`Alt+R`) albo **Ulubione** (`Alt+L`). Szukasz pliku o nazwie `Audio`? Naciśnij szybko po sobie `A` i `U`. EdSharp szuka początku nazwy pliku, pomijając nazwę folderu. Podobnie możesz poruszać się po innych listach wyboru. Jeśli kolejne powtórzenie tej samej litery nie pasuje już do dłuższej nazwy, przejdziesz do następnej pozycji zaczynającej się tą literą.
 
-**Bezpieczny powrót.** `Escape` zamyka listę bez wyboru. Nie traktuj kopii odzyskiwania, checkpointu aktualizacji ani `EdSharpNG-settings.json` jako jedynej kopii pracy, którą chcesz zachować.
+A gdy pamiętasz tylko środek nazwy, naciśnij `Ctrl+J` i wpisz ten fragment. Wielkość liter nie ma znaczenia. `F3` prowadzi do następnego trafienia, `Shift+F3` do poprzedniego. Listę bez wybierania pliku zamkniesz klawiszem `Escape`.
 
-## Granice tego DRAFT-u
+## O podręczniku
 
-Opis opiera się na zamrożonym modelu menu 210 poleceń. Nie dowodzi finalnej integracji, instalatora, routingu skrótów w żywym GUI ani odczytu NVDA. Usunięte polecenia — Styles, Copy All, Alternate Menu, Clear Favorite, Topic/Alt+T, Read All/Alt+F8, Read Clipboard/Alt+apostrophe, Env Vars editor i Speech Log — nie są tu przywracane ani dokumentowane.
+To roboczy opis polskiego i angielskiego menu. Jeśli nazwy poleceń lub komunikaty czytnika ekranu różnią się u Ciebie od podanych, przy zgłoszeniu podaj wersję programu, użyty skrót i to, co usłyszałeś.

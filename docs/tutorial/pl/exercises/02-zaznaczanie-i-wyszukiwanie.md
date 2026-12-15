@@ -1,10 +1,6 @@
-# Ćwiczenie 02 — zaznaczanie i wyszukiwanie
+# Ćwiczenie 2. Zaznaczamy i szukamy
 
-**Cel.** Zaznaczyć zakres bez myszy i znaleźć tekst bez zmiany dokumentu.
-
-## Kroki
-
-W nowym pliku wpisz:
+W nowym dokumencie wpisz cztery słowa, każde w osobnym wierszu.
 
 ```text
 alfa
@@ -13,10 +9,16 @@ alfa
 gamma
 ```
 
-Stań przed `beta`, naciśnij `F8`, przejdź strzałką w dół na koniec drugiego `alfa` i naciśnij `Shift+F8`. Wpisz `alfa` po `Ctrl+F`, potem użyj `F3` i `Shift+F3`.
+## Jak zaznaczyć środkowe dwa wiersze
 
-**Sprawdź:** zaznaczenie obejmuje `beta` i drugi wiersz `alfa`; wyszukiwanie przechodzi między dwoma wystąpieniami. Po ostatnim trafieniu następne `F3` komunikuje `Not found!` i nie zmienia tekstu.
+Ustaw kursor przed słowem `beta` i naciśnij `F8`. Przejdź strzałką w dół do drugiego `alfa`, naciśnij `End`, a następnie `Shift+F8`. Masz teraz zaznaczone słowa `beta` i `alfa` wraz z końcem wiersza między nimi.
 
-**Bezpieczny powrót:** `Ctrl+Shift+F8` odtwarza ostatni zakres, a `Alt+Shift+F8` wraca do pierwotnego punktu `F8`; po zaznaczaniu w górę może on być dolnym końcem zakresu. Zmian tekstu nie było.
+Naciśnij `Alt+Shift+F8`, żeby wrócić przed `beta`. Zaznaczenie możesz odtworzyć przez `Ctrl+Shift+F8`. Gdybyś zaznaczał od dołu, punkt powrotu znajdowałby się na dole.
 
-[Wróć do podręcznika](../podrecznik.md).
+## Które „alfa” udało się znaleźć?
+
+Znieś zaznaczenie i przejdź na początek dokumentu przez `Ctrl+Home`. W przeciwnym razie możesz szukać tylko w zaznaczonym fragmencie.
+
+Naciśnij `Ctrl+F`, wpisz `alfa` i zatwierdź. Po pierwszym trafieniu naciśnij `F3`. Trafisz na trzecie słowo. Jeszcze jedno `F3` i w polskiej wersji usłyszysz „Nie znaleziono!”. Spróbuj teraz poszukać wstecz przez `Shift+F3`. Żadne ze słów nie zmieniło się przy wyszukiwaniu.
+
+[Wróć do podręcznika](../podrecznik.md)

@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.143";
+public const string VersionString = "5.0.144";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -881,6 +881,12 @@ public string LastClipboardText = "";
 // Markdown review cache (shared by Markdown copy/navigation)
 	public bool MarkdownReviewMode = false;
 	public int TextRevision = 0;
+internal int RecoveryRevision = -1;
+internal string RecoveryPath = "";
+internal bool RecoveryFailed;
+internal int EmptyMatchPosition = -1, EmptyMatchRevision;
+internal string EmptyMatchPattern;
+internal bool EmptyMatchReverse;
 	public int MarkdownReviewCacheRevision = -1;
 	public int MarkdownReviewCacheLength = 0;
 	public List<int[]> MarkdownReviewInlineLinks = null;
@@ -995,7 +1001,14 @@ rtb.AccessibleRole = AccessibleRole.Text;
 rtb.AutoWordSelection = false;
 rtb.Dock = DockStyle.Fill;
 rtb.Multiline = true;
-rtb.TextChanged += delegate(object o, EventArgs e) {try {this.TextRevision++;} catch {}};
+rtb.TextChanged += delegate {
+    ++TextRevision;
+    // Keep maps on Escape, release them once the underlying text changes.
+    if (!MarkdownReviewMode) {
+        MarkdownReviewSourceToView = MarkdownReviewViewToSource = null;
+        MarkdownReviewViewRevision = -1;
+    }
+};
 
 string sFont = App.ReadOption("FontDefault", "");
 Ustawienia.ZastosujCzcionke(rtb, sFont);
@@ -1109,10 +1122,16 @@ bool b = System.IO.File.Exists(App.IndentModeFile);
 if (b && !this.RTB.IndentMode) System.IO.File.Delete(App.IndentModeFile);
 else if (!b && this.RTB.IndentMode) System.IO.File.Create(App.IndentModeFile).Close();
 if (!TracksDiskPath(this.File)) return;
-Tuple<DateTime, long> observed;
-try { observed = ReadDiskRevision(trackedDiskPath); }
-catch (IOException) { return; }
-catch (UnauthorizedAccessException) { return; }
+var expectedRevision = loadedDiskRevision;
+string path = trackedDiskPath;
+int ticket = ++focusCheck;
+System.Threading.Tasks.Task.Run(delegate {
+    Tuple<DateTime, long> observed;
+    try { observed = ReadDiskRevision(path); } catch (Exception) { return; }
+    try { BeginInvoke((MethodInvoker)delegate {
+        if (IsDisposed || ticket != focusCheck || !TracksDiskPath(path) ||
+            !RTB.Focused || App.Frame.Child != this || Win32.GetForegroundWindow() != App.Frame.Handle) return;
+        if (loadedDiskRevision != expectedRevision) return;
 if (Object.Equals(observed, loadedDiskRevision)) {
 lastAnnouncedDiskRevision = null;
 return;
@@ -1122,7 +1141,10 @@ lastAnnouncedDiskRevision = observed;
 App.Frame.SetMessage(observed.Item2 < 0
   ? JezykInterfejsu.Wybierz("The file is missing from disk.", "Brak pliku na dysku.")
   : JezykInterfejsu.Wybierz("The file changed on disk.", "Plik zmienił się na dysku."));
-} // CheckFileTime handler
+    }); } catch (InvalidOperationException) {}
+});
+}
+private int focusCheck;
 
 private static Tuple<DateTime, long> ReadDiskRevision(string path) {
 try {
@@ -1169,12 +1191,18 @@ this.RTB.Index = Math.Min(index, this.RTB.TextLength);
 }
 
 public bool ConfirmDiskOverwrite(string path) {
+string ignored;
+return ConfirmDiskOverwrite(path,out ignored);
+}
+private bool ConfirmDiskOverwrite(string path,out string approvedHash) {
+approvedHash = null;
 if (!TracksDiskPath(path)) return true;
 try {
 Tuple<DateTime, long> observed = ReadDiskRevision(trackedDiskPath);
 // Cheap metadata suffices for the focus hint, but not for an overwrite:
 // synchronization tools can preserve both length and last-write time.
 string observedHash = ReadDiskHash(trackedDiskPath, observed);
+approvedHash = observedHash;
 if (Object.Equals(observed, loadedDiskRevision) && observedHash == loadedDiskHash) return true;
 string question = observed.Item2 < 0
   ? JezykInterfejsu.Wybierz("The file is missing from disk. Recreate it with your version?", "Brak pliku na dysku. Zapisać go ponownie z Twoją wersją?")
@@ -1249,7 +1277,7 @@ public Encoding GetYieldEncoding() {
 string sEncoding = App.ReadOption("YieldEncoding", "").Trim();
 try {
 Encoding en = ResolveYieldEncoding(sEncoding);
-if (sEncoding.Replace("-", "").Replace("_", "").Equals("utf8n", StringComparison.OrdinalIgnoreCase)) this.IsUnixLineBreak = true;
+this.IsUnixLineBreak = sEncoding.Replace("-", "").Replace("_", "").Equals("utf8n", StringComparison.OrdinalIgnoreCase);
 return en;
 }
 catch (Exception ex) {
@@ -1288,7 +1316,7 @@ bool bLiteral = false;
 LoadTextOrRtfFile(sFile, bLiteral);
 } // LoadTextOrRtfFile method
 
-public void LoadTextOrRtfFile(string sFile, bool bLiteral) {
+public bool LoadTextOrRtfFile(string sFile, bool bLiteral) {
 // Kasperczak's request of 27 August 2026, and Jim's of 24 August in the
 // author's own tree: the current directory used to follow only SAVES, so
 // opening a file to read it left the next Open dialog pointing at wherever
@@ -1314,19 +1342,22 @@ this.IsRichTextDocument = true;
 }
 //else this.RTB.LoadFile(sFile, RichTextBoxStreamType.UnicodePlainText);
 else {
-this.IsRichTextDocument = false;
+
 Encoding en = GetYieldEncoding();
 string sText = Util.File2String(sFile, ref en);
 // Rodzaj koncow wiersza zapamietujemy TERAZ, z tekstu prosto z dysku.
 // Przypisanie do kontrolki zamienia CRLF i CR na samo LF, wiec po tej
 // linii informacja jest bezpowrotnie stracona (zmierzone).
+
+if (sText.IndexOf('\0') >= 0) {
+App.Frame.SetMessage(JezykInterfejsu.Wybierz("The text contains a null character. To avoid losing part of the file, choose the correct encoding and reopen it.", "Tekst zawiera znak zerowy. Żeby nie utracić części pliku, wybierz właściwe kodowanie i otwórz go ponownie."));
+return false;
+}
+this.IsRichTextDocument = false;
 this.FileLineBreakKind = Util.DetectLineBreakKind(sText);
 this.RTB.Text = sText;
 // Dialog.Show(sText.Length, this.RTB.TextLength);
-if (sText.Length > 1 && this.RTB.TextLength == 1) {
-en = Encoding.Unicode;
-this.RTB.Text = Util.File2String(sFile, ref en);
-}
+
 this.YieldEncoding = en;
 // PLIK CSV: PROPOZYCJA OTWARCIA JAKO TABELA (zadanie 10, 5.0.87).
 //
@@ -1382,6 +1413,7 @@ this.Text = Path.GetFileName(sFile);
 this.File = sFile;
 RememberDiskRevision(sFile, revision, revisionHash);
 loadedAsLiteral = bLiteral;
+return true;
 }
 catch (Exception exOpen) {
 // PRAWDZIWA PRZYCZYNA IDZIE DO DZIENNIKA (13.09.2026).  Ten catch zamienial
@@ -1393,7 +1425,7 @@ Util.LogDiagnosticException("open_failed", exOpen);
 // "Nie mozna odnalezc pliku EdSharp.tmp" zamiast prawdziwego bledu.
 if (String.Equals(sFile, App.TempFile, StringComparison.OrdinalIgnoreCase)) {
 App.Frame.AddMessage(JezykInterfejsu.Wybierz("Cannot open file!", "Nie można otworzyć pliku!"));
-return;
+return false;
 }
 App.Frame.AddMessage(JezykInterfejsu.Wybierz("Cannot open file!  Opening temporary copy.", "Nie można otworzyć pliku! Otwieranie kopii tymczasowej."));
 try {
@@ -1409,10 +1441,23 @@ App.Frame.AddMessage(JezykInterfejsu.Wybierz("Cannot open file!", "Nie można ot
 //Dialog.Show(this.File);
 // Stop double bookmark at message
 // App.Frame.ApplyFileOptions(sFile);
+return false;
 } // LoadTextFile method
 
 public bool SaveTextOrRtfFile(string sFile) {
-if (!ConfirmDiskOverwrite(sFile)) return false;
+string target = Path.GetFullPath(sFile);
+Tuple<DateTime,long> before;
+try { before = ReadDiskRevision(target); }
+catch (IOException) { ReportUnverifiedDiskSave(); return false; }
+catch (UnauthorizedAccessException) { ReportUnverifiedDiskSave(); return false; }
+string approvedHash;
+if (!ConfirmDiskOverwrite(target,out approvedHash)) return false;
+string stage = Path.Combine(Path.GetDirectoryName(target), ".edsharp-" + Guid.NewGuid().ToString("N") + ".tmp");
+string writtenHash;
+string lineKind = "";
+Encoding savedEncoding = this.YieldEncoding;
+try {
+using (FileStream output = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
 // KOPIA .bak NADPISYWANEGO PLIKU USUNIETA 16.09.2026
 // (docs/OPCJE-USTAWIEN.md: "MK. Proponuje te opcje usunac.").  Opcja
 // KeepBackup byla fabrycznie wylaczona, wiec wlaczal ja tylko ten, kto
@@ -1431,7 +1476,7 @@ if (!ConfirmDiskOverwrite(sFile)) return false;
 // (testy/harness_rtf.cs, punkty 1 i 3).  Dokument wczytany jako rich text
 // zapisuje sie jak dotad - to sprawdza punkt 4 tego samego harnessu, wiec
 // poprawka jest ROZLACZNA: nie zabiera niczego plikom naprawde bogatym.
-if (Path.GetExtension(sFile).ToLower() == ".rtf" && this.IsRichTextDocument) this.RTB.SaveFile(sFile, RichTextBoxStreamType.RichText);
+if (Path.GetExtension(sFile).ToLower() == ".rtf" && this.IsRichTextDocument) this.RTB.SaveFile(output, RichTextBoxStreamType.RichText);
 else if (Path.GetExtension(sFile).ToLower() == ".rtf") {
 // NAZWA PLIKU MOWI JEDNO, ZAWARTOSC DRUGIE - to trzeba POWIEDZIEC.
 // Widzacy dostrzeze w oknie, ze tresc jest zwyklym tekstem; niewidomy nie ma
@@ -1442,9 +1487,8 @@ App.Frame.AddMessage(JezykInterfejsu.Wybierz("Saving as plain text, not rich tex
 Encoding enPlain = this.YieldEncoding;
 if (enPlain == null) enPlain = GetYieldEncoding();
 if (enPlain == null) enPlain = new UTF8Encoding(true);
-string sPlain = this.RTB.Text;
-if (!this.IsUnixLineBreak) sPlain = Util.Convert2WinLineBreak(sPlain);
-Util.String2File(sPlain, sFile, ref enPlain);
+lineKind = WriteDocumentText(output, enPlain);
+savedEncoding = enPlain;
 }
 //else if (Util.IsUnicode(this.RTB.Text)) Util.String2File(this.RTB.Text, sFile);
 //else this.RTB.SaveFile(sFile, RichTextBoxStreamType.PlainText);
@@ -1461,28 +1505,59 @@ if (App.ReadOption("YieldEncoding", "").Trim().Length == 0) {
 Encoding enSave = Util.GetSaveEncoding(en);
 if (enSave != null && enSave.CodePage != en.CodePage) {
 en = enSave;
-this.YieldEncoding = en;
+
 }
 }
-string sText = this.RTB.Text;
-if (!this.IsUnixLineBreak) sText = Util.Convert2WinLineBreak(sText);
-Util.String2File(sText, sFile, ref en);
+lineKind = WriteDocumentText(output, en);
+savedEncoding = en;
 }
+output.Flush(true);
+}
+writtenHash = ReadDiskHash(stage, ReadDiskRevision(stage));
+if (!Object.Equals(before, ReadDiskRevision(target)) ||
+    (TracksDiskPath(target) && ReadDiskHash(target, before) != approvedHash)) {
+App.Frame.SetMessage(JezykInterfejsu.Wybierz("File changed during save. Use Save As.", "Plik zmienił się podczas zapisu. Użyj polecenia Zapisz jako."));
+return false;
+}
+if (before.Item2 < 0) System.IO.File.Move(stage, target);
+else System.IO.File.Replace(stage, target, null);
+} catch (Exception ex) {
+Dialog.Show(JezykInterfejsu.Wybierz("Save failed", "Nie udało się zapisać pliku"), ex.Message);
+return false;
+} finally {
+try { System.IO.File.Delete(stage); } catch (IOException) {} catch (UnauthorizedAccessException) {}
+}
+Tuple<DateTime,long> written = null;
+try { written = ReadDiskRevision(target); } catch (IOException) {} catch (UnauthorizedAccessException) {}
+RememberDiskRevision(target, written, writtenHash);
+this.YieldEncoding = savedEncoding;
+this.FileLineBreakKind = lineKind;
 this.RTB.Modified = false;
-App.Frame.SetRecent(sFile);
-this.Text = Path.GetFileName(sFile);
-this.File = sFile;
-// The write already succeeded. If rereading for the next save fails,
-// keep an unverified baseline rather than reporting a failed write.
-Tuple<DateTime, long> written = null;
-string writtenHash = null;
-try { written = ReadDiskRevision(sFile); writtenHash = ReadDiskHash(sFile, written); }
-catch (IOException) { }
-catch (UnauthorizedAccessException) { }
-RememberDiskRevision(sFile, written, writtenHash);
+this.Text = Path.GetFileName(target);
+this.File = target;
+App.Frame.SetRecent(target);
 loadedAsLiteral = !this.IsRichTextDocument;
 return true;
 } // SaveTextOrRtfFile method
+
+private string WriteDocumentText(Stream output, Encoding encoding) {
+bool unix = IsUnixLineBreak || FileLineBreakKind == "Unix";
+bool hasLines = false;
+int length = RTB.TextLength;
+using (StreamWriter writer = new StreamWriter(output, encoding, 32768, true)) {
+for (int start = 0; start < length;) {
+int end = start + Math.Min(65536, length-start);
+string chunk = RTB.GetRange(start,end);
+if (chunk.IndexOf('\n') >= 0) {
+hasLines = true;
+if (!unix) chunk = chunk.Replace("\n","\r\n");
+}
+writer.Write(chunk);
+start = end;
+}
+}
+return hasLines ? (unix ? "Unix" : "Windows") : "";
+}
 
 protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
 return App.Frame.ProcessCmdKey_Helper(ref msg, keyData);
@@ -2444,6 +2519,7 @@ this.KeyPreview = true;
 // actual edit control, so the screen reader loses the caret until the user
 // re-enters the window or toggles preview (double Escape). Force focus back
 // onto the active child's real edit control.
+this.Deactivate += delegate { ++searchTicket; };
 this.Activated += delegate(object o, EventArgs e) {
 FocusChildEditControl();
 };
@@ -2674,8 +2750,8 @@ return true;
 else if (hashKey.TryGetValue(keyData, out menuItem)) {
 //if (this.Child != null && !this.Child.RTB.IndentMode && menuItem == menuEditEnterNewLine) return base.ProcessCmdKey (ref msg, keyData);
 this.bCommandComplete = false;
-menuItem.PerformClick();
-this.bCommandComplete = true;
+try { menuItem.PerformClick(); }
+finally { this.bCommandComplete = true; }
 return true;
 }
 else return base.ProcessCmdKey (ref msg, keyData);
@@ -2836,6 +2912,7 @@ return String.Format(JezykInterfejsu.Wybierz("Line {0}   Column {1}   Percent{2}
 
 public void SetStatusAddress(object sender, EventArgs e) {
 if (sender != null && !this.bCommandComplete) return;
+if (sender is HomerRichTextBox && (this.Child == null || sender != this.Child.RTB)) return;
 if (this.Child == null) {
 SetStatus("");
 return;
@@ -2844,18 +2921,14 @@ return;
 HomerRichTextBox rtb = this.Child.RTB;
 //string sText = String.Format("Line {0}\tColumn {1}\tPercent{2}", rtb.Line, rtb.Column, rtb.Percent);
 string sText = "";
-int iIndex = -1;
 // PASEK STANU POKAZUJE ZAWSZE WIERSZ, KOLUMNE I PROCENT (16.09.2026).  Wybor
 // miedzy tym i adresem stronowym staral opcja HardPageAddress, ktora zniknela
 // razem z liczeniem stron - patrz komentarz przy usunietym GetPageAddress.
 sText = GetPercentAddress(rtb);
 
-iIndex = rtb.Index;
-char c = ' ';
-if (iIndex < rtb.TextLength) c = rtb.Text[iIndex];
-
 int iNewIndex = rtb.Index;
 int iNewTextLength = rtb.TextLength;
+char c = ' ';
 int iDelta = Math.Abs(iNewIndex - rtb.OldIndex);
 // PUSTY WIERSZ MUSI BYC ZGLOSZONY W OBU KIERUNKACH.  Wczesniej warunek brzmial
 // "iDelta != 1", czyli komunikat padal tylko przy przesunieciu o DOKLADNIE jeden
@@ -2892,8 +2965,9 @@ bool bZglos = (iDelta == 1 || bRuchPionowy);
 // wierszem nie ma nic wspolnego.  Przy domyslnych ustawieniach program nie mowil
 // o pustym wierszu ANI w gore, ANI w dol.  Zdejmuje ten warunek: informacja o
 // pustym wierszu, znaku wysuwu strony i tabulatorze nalezy sie zawsze.
-if (!bZglos || iNewTextLength != rtb.OldTextLength) {} // Do nothing
-else if (c == '\f') Util.Say(JezykInterfejsu.Wybierz("FormFeed", "Znak końca strony"));
+if (bZglos && iNewTextLength == rtb.OldTextLength && iNewIndex >= 0 && iNewIndex < iNewTextLength)
+    c = rtb.GetRange(iNewIndex, iNewIndex+1)[0];
+if (c == '\f') Util.Say(JezykInterfejsu.Wybierz("FormFeed", "Znak końca strony"));
 else if (c == '\t') Util.Say(JezykInterfejsu.Wybierz("TabChar", "Znak tabulacji"));
 rtb.OldIndex = iNewIndex;
 rtb.OldRow = iNewRow;
@@ -2980,11 +3054,11 @@ MdiChild child = this.Child;
 HomerRichTextBox rtb = child.RTB;
 string sLine = rtb.GetRowText(iRow);
 int iLength = sIndent.Length;
+if (iLength == 0) return 0;
 int iLevels = 0;
-while (sLine.StartsWith(sIndent)) {
+for (int pos = 0; pos <= sLine.Length-iLength; pos += iLength) {
+if (String.CompareOrdinal(sLine,pos,sIndent,0,iLength) != 0) break;
 iLevels++;
-if (sLine.Length == iLength) sLine = "";
-else sLine = sLine.Substring(iLength);
 }
 return iLevels;
 } // GetIndent method
@@ -3568,9 +3642,18 @@ return null;
 // W podgladzie Markdown fokus idzie do kontrolki podgladu, nie do zrodla -
 // inaczej Escape z menu wyrzucalby uzytkownika z podgladu (ustalenie
 // edsharpng-22: z podgladu wychodzi sie WYLACZNIE recznie).
+private static Control DocumentFocusTarget(MdiChild child) {
+return child.MarkdownReviewMode && child.MarkdownReviewView != null && !child.MarkdownReviewView.IsDisposed
+    ? (Control)child.MarkdownReviewView : child.RTB;
+}
+private bool focusRequestPending;
 public void FocusChildEditControl() {
+if (focusRequestPending || IsDisposed || !IsHandleCreated) return;
+focusRequestPending = true;
 try {
 this.BeginInvoke((MethodInvoker) delegate {
+focusRequestPending = false;
+if (IsDisposed || !Enabled || !Visible || Win32.GetForegroundWindow() != Handle) return;
 try {
 // NAJPIERW WYJDZ Z TRYBU MENU, POTEM USTAWIAJ FOKUS.  Zgloszenie
 // (13.09.2026): "naciskam Alt, przechodze po opcjach menu, wychodze.  Niby
@@ -3594,13 +3677,13 @@ try {
 ExitMenuKeyboardMode();
 MdiChild child = this.Child;
 if (child == null || child.IsDisposed) return;
-if (child.MarkdownReviewMode && child.MarkdownReviewView != null && !child.MarkdownReviewView.IsDisposed) child.MarkdownReviewView.Focus();
-else if (child.RTB != null && !child.RTB.IsDisposed) child.RTB.Focus();
+Control target = DocumentFocusTarget(child);
+if (target != null && target.CanFocus && !target.ContainsFocus) target.Focus();
 }
 catch {}
 });
 }
-catch {}
+catch { focusRequestPending = false; }
 } // FocusChildEditControl method
 
 // Wylacza globalny filtr klawiatury paska menu (ToolStripManager.ModalMenuFilter).
@@ -3752,6 +3835,12 @@ return sCaption.Length == 0 ? menuItem.Name : sCaption;
 } // GetCommandAnnouncement method
 
 public void menuItem_Click(object sender, EventArgs e) {
+try { RunMenuCommand(sender,e); }
+catch (RegexMatchTimeoutException) {
+SetMessage(JezykInterfejsu.Wybierz("Search took too long. Change the pattern.", "Wyszukiwanie trwa zbyt długo. Zmień wzorzec."));
+}
+}
+private void RunMenuCommand(object sender, EventArgs e) {
 //Util.Beep();
 HomerRichTextBox rtb = null;
 string[] aLabels, aValues, aResults;
@@ -5320,6 +5409,7 @@ if (sText.Length == 0) return;
 
 App.WriteData("Find", sText);
 this.FindWithRegExp = false;
+child.EmptyMatchPosition = -1;
 sText = Util.Literalize(sText, true);
 sText = Util.Convert2MacLineBreak(sText);
 
@@ -5336,12 +5426,7 @@ iStart = rtb.SelectionStart;
 iEnd = rtb.SelectionStart + rtb.SelectionLength;
 }
 
-iIndex = rtb.Find(sText, iStart, iEnd, RichTextBoxFinds.NoHighlight);
-if (iIndex >= 0) {
-rtb.Index = iIndex + sText.Length;
-Util.Say(rtb.RowText);
-}
-else AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+FindDocument(child, sText, iStart, iEnd, false, false, false);
 }
 
 if (menuItem == menuNavigateReverseFind || menuItem == menuNavigateReverseFindAtCursor || (!this.FindWithRegExp && menuItem == menuNavigateReverseFindAgain)) {
@@ -5364,6 +5449,7 @@ if (sText.Length == 0) return;
 
 App.WriteData("Find", sText);
 this.FindWithRegExp = false;
+child.EmptyMatchPosition = -1;
 sText = Util.Literalize(sText, true);
 sText = Util.Convert2MacLineBreak(sText);
 
@@ -5379,13 +5465,7 @@ iStart = rtb.SelectionStart;
 iEnd = rtb.SelectionStart + rtb.SelectionLength;
 }
 
-iIndex = rtb.Find(sText, iStart, iEnd, RichTextBoxFinds.Reverse | RichTextBoxFinds.NoHighlight);
-//if (iIndex >= 0) {
-if (iIndex >= 0 && iIndex < iEnd) {
-rtb.Index = iIndex;
-Util.Say(rtb.RowText);
-}
-else AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+FindDocument(child, sText, iStart, iEnd, true, false, false);
 }
 
 if (menuItem == menuNavigateForwardFindWithRegExp || (this.FindWithRegExp && menuItem == menuNavigateForwardFindAgain)) {
@@ -5404,16 +5484,7 @@ else {
 iStart = rtb.SelectionStart;
 iEnd = rtb.SelectionStart + rtb.SelectionLength;
 }
-sText = rtb.GetRange(iStart, iEnd);
-
-object[] a = Util.RegExpContainsCase(sText, sMatch);
-iIndex = (int) a[0];
-if (iIndex >= 0) {
-sValue = (string) a[1];
-rtb.Index = iStart + iIndex + sValue.Length;
-Util.Say(rtb.RowText);
-}
-else AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+FindPattern(child,sMatch,iStart,iEnd,false,menuItem == menuNavigateForwardFindAgain);
 }
 
 if (menuItem == menuNavigateReverseFindWithRegExp || (this.FindWithRegExp && menuItem == menuNavigateReverseFindAgain)) {
@@ -5432,16 +5503,7 @@ else {
 iStart = rtb.SelectionStart;
 iEnd = rtb.SelectionStart + rtb.SelectionLength;
 }
-sText = rtb.GetRange(iStart, iEnd);
-
-object[] a = Util.RegExpContainsLastCase(sText, sMatch);
-iIndex = (int) a[0];
-if (iIndex >= 0) {
-sValue = (string) a[1];
-rtb.Index = iStart + iIndex;
-Util.Say(rtb.RowText);
-}
-else AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+FindPattern(child,sMatch,iStart,iEnd,true,menuItem == menuNavigateReverseFindAgain);
 }
 
 if (menuItem == menuNavigateJumpToLine || menuItem == menuNavigateJumpToLineAgain) {
@@ -7509,6 +7571,91 @@ ReportProblem();
 }
 
 } // menuItem_Click handler
+private int searchTicket;
+private void FindPattern(MdiChild child,string pattern,int start,int end,bool reverse,bool repeat) {
+FindDocument(child,pattern,start,end,reverse,repeat,true);
+}
+
+private void FindDocument(MdiChild child,string pattern,int start,int end,bool reverse,bool repeat,bool regex) {
+// Even when invoked via automation, resume on this RichEdit's UI thread.
+var previous = System.Threading.SynchronizationContext.Current;
+bool install = !(previous is WindowsFormsSynchronizationContext);
+if (install) System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+try { FindDocumentOnUi(child,pattern,start,end,reverse,repeat,regex); }
+finally { if (install) System.Threading.SynchronizationContext.SetSynchronizationContext(previous); }
+}
+private async void FindDocumentOnUi(MdiChild child,string pattern,int start,int end,bool reverse,bool repeat,bool regex) {
+int ticket = ++searchTicket;
+int revision = child.TextRevision;
+bool preview = child.MarkdownReviewMode;
+int selection = child.RTB.SelectionStart, selected = child.RTB.SelectionLength;
+Func<bool> valid = delegate {
+return !IsDisposed && !child.IsDisposed && ticket == searchTicket && Child == child &&
+child.MarkdownReviewMode == preview && child.TextRevision == revision &&
+child.RTB.SelectionStart == selection && child.RTB.SelectionLength == selected;
+};
+try {
+if (!regex) {
+HomerRichTextBox editor = child.RTB;
+if (end < 0) end = editor.TextLength;
+int step = Math.Max(131072,pattern.Length);
+while (start < end) {
+int width = Math.Min(end-start,step+pattern.Length-1);
+int first = reverse ? end-width : start;
+int hit = editor.FindLiteral(pattern,first,first+width,reverse);
+if (hit >= 0) {
+editor.Index = reverse ? hit : hit + pattern.Length;
+Util.Say(editor.RowText);
+return;
+}
+if (width == end-start) break;
+if (reverse) end -= step; else start += step;
+// Return to the message loop between native RichEdit searches.
+await System.Threading.Tasks.Task.Delay(1);
+if (!valid()) return;
+}
+AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+return;
+}
+HomerRichTextBox box = child.RTB;
+string input = box.GetRange(start,end);
+int offset = reverse ? input.Length : 0;
+if (repeat && box.SelectionLength == 0 && child.EmptyMatchPosition == box.Index &&
+    child.EmptyMatchRevision == child.TextRevision && child.EmptyMatchPattern == pattern &&
+    child.EmptyMatchReverse == reverse) {
+offset += reverse ? -1 : 1;
+if (offset > 0 && offset < input.Length && char.IsSurrogatePair(input,offset-1)) offset += reverse ? -1 : 1;
+}
+if (offset >= 0 && offset <= input.Length) {
+object[] result;
+try {
+result = await System.Threading.Tasks.Task.Run(() => Util.RegExpContains(input,pattern,true,reverse,offset));
+if (!valid()) return;
+}
+catch (ArgumentException) {
+if (!valid()) return;
+SetMessage(JezykInterfejsu.Wybierz("Invalid regular expression.", "Nieprawidłowe wyrażenie regularne.")); return;
+}
+if ((int)result[0] >= 0) {
+int length = ((string)result[1]).Length;
+int position = start + (int)result[0] + (reverse ? 0 : length);
+child.EmptyMatchPosition = length == 0 ? position : -1;
+child.EmptyMatchRevision = child.TextRevision;
+child.EmptyMatchPattern = pattern;
+child.EmptyMatchReverse = reverse;
+box.Index = position;
+Util.Say(box.RowText);
+return;
+}
+}
+AddMessage(JezykInterfejsu.Wybierz("Not found!", "Nie znaleziono!"));
+} catch (RegexMatchTimeoutException) {
+if (valid()) SetMessage(JezykInterfejsu.Wybierz("Search took too long. Change the pattern.", "Wyszukiwanie trwa zbyt długo. Zmień wzorzec."));
+} catch (Exception ex) {
+Util.LogDiagnosticException("document_search",ex);
+if (valid()) SetMessage(JezykInterfejsu.Wybierz("Search failed.", "Nie udało się przeszukać dokumentu."));
+}
+}
 
 // SKLADNIKI NA ZADANIE UZYTKOWNIKA (menu Help, Update Components).
 //
@@ -8864,11 +9011,18 @@ private void TykniecieCiaglosci() {
 try {
 List<SesjaOkno> lista = ZbierzSesje(iSekundyAutozapisu > 0);
 if (bSesjaWlaczona) {
-if (Sesja.Zapisz(lista)) bSesjaZapisana = true;
+if (Sesja.Zapisz(lista)) { bSesjaZapisana = true; sessionFailureReported = false; }
+else ReportSessionFailure();
 }
 }
 catch {}
 } // TykniecieCiaglosci method
+private bool sessionFailureReported;
+private void ReportSessionFailure() {
+if (sessionFailureReported) return;
+sessionFailureReported = true;
+SetMessage(JezykInterfejsu.Wybierz("Could not save your session.", "Nie udało się zapisać sesji."));
+}
 
 // Stan wszystkich okien: sciezka, kursor, zakladki i - gdy bKopie - kopia
 // odzysku dla dokumentow z niezapisanymi zmianami.
@@ -8927,12 +9081,36 @@ string sOdzysk = Path.Combine(Sesja.KatalogOdzysku, Sesja.NazwaOdzysku(okno.Plik
 // UTF-8 ZE ZNACZNIKIEM: to plik tylko dla nas, ale czlowiek moze go
 // otworzyc recznie z katalogu Odzysk, gdy program nie wstanie - i wtedy
 // znacznik rozstrzyga, ze to polski tekst, a nie stara strona kodowa.
-File.WriteAllText(sOdzysk, rtb.Text, new UTF8Encoding(true));
+if (child.RecoveryRevision != child.TextRevision || child.RecoveryPath != sOdzysk || !File.Exists(sOdzysk)) {
+string temporary = sOdzysk + "." + Guid.NewGuid().ToString("N") + ".tmp";
+try {
+using (var writer = new StreamWriter(temporary, false, new UTF8Encoding(true))) {
+int length = rtb.TextLength;
+for (int start=0; start<length;) {
+int end = start + Math.Min(length-start,65536);
+writer.Write(rtb.GetRange(start,end));
+start = end;
+}
+}
+if (File.Exists(sOdzysk)) File.Replace(temporary,sOdzysk,null);
+else File.Move(temporary,sOdzysk);
+child.RecoveryRevision = child.TextRevision;
+child.RecoveryPath = sOdzysk;
+child.RecoveryFailed = false;
+} finally { try { File.Delete(temporary); } catch (IOException) {} }
+}
 okno.Odzysk = sOdzysk;
 }
 lista.Add(okno);
 }
-catch {}
+catch (Exception ex) {
+if (!child.RecoveryFailed) {
+child.RecoveryFailed = true;
+Util.LogDiagnosticException("session_copy",ex);
+SetMessage(JezykInterfejsu.Wybierz("Recovery copy failed. Save your document.", "Nie udało się utworzyć kopii odzyskiwania. Zapisz dokument."));
+}
+throw; // Do not publish a partial window list.
+}
 }
 lista.AddRange(pendingSessionRecovery);
 return lista;
@@ -8948,8 +9126,8 @@ List<SesjaOkno> lista = ZbierzSesje(iSekundyAutozapisu > 0);
 // Zostawienie starej sesji kazaloby programowi przy nastepnym starcie pytac
 // o pliki, ktore czlowiek swiadomie pozamykal.
 if (lista.Count == 0) { Sesja.Wyczysc(); return; }
-Sesja.Zapisz(lista);
-bSesjaZapisana = true;
+bSesjaZapisana = Sesja.Zapisz(lista);
+if (!bSesjaZapisana) ReportSessionFailure();
 }
 catch {}
 } // ZapiszSesjePrzedWyjsciem method
@@ -9495,22 +9673,27 @@ AddMessage(JezykInterfejsu.Wybierz("The original changed while importing. Please
 // SetRecent(sFile);
 //if (!IsEmptyWindow()) new MdiChild(this);
 //if (!IsEmptyWindow()) new MdiChild(this, "");
-if (!IsEmptyWindow()) new MdiChild(this, sFile);
-this.Child.OriginalDocument = null;
+bool created = !IsEmptyWindow();
+MdiChild opened = created ? new MdiChild(this, sFile) : this.Child;
 if (iConvert <= 0) {
-this.Child.LoadTextOrRtfFile(sFile, (iConvert == 0 ? true : false));
+if (!opened.LoadTextOrRtfFile(sFile, iConvert == 0)) {
+if (created && !opened.IsDisposed && !opened.RTB.Modified && opened.RTB.TextLength == 0 &&
+    String.Equals(opened.File,sFile,StringComparison.OrdinalIgnoreCase)) opened.Close();
+return;
+}
 //Dialog.Show(sFile);
 ApplyFileOptions(sFile);
 
 if (sFile == App.IniFile) return;
 }
 else {
-string s = sText.Trim().ToLower();
+this.Child.OriginalDocument = null;
+string s = sText.Trim();
 // Ta sama zasada na drodze KONWERSJI: dokument jest rich textem tylko wtedy,
 // gdy tresc naprawde nia jest.  Konwersja do .md albo .txt daje zwykly tekst,
 // wiec bez tego przypisania plik zapisany potem pod nazwa .rtf poszedlby
 // znowu przez zapis bogaty i tresc znowu by ucierpiala.
-if (s.StartsWith(@"{\rtf") && s.EndsWith("}")) {
+if (s.StartsWith(@"{\rtf", StringComparison.OrdinalIgnoreCase) && s.EndsWith("}")) {
 this.Child.RTB.Rtf = sText;
 this.Child.IsRichTextDocument = true;
 }
@@ -11222,14 +11405,14 @@ return result;
 	return sb.ToString().Trim();
 	} // MarkdownReview_CollapseWhitespace method
 
-	private void MarkdownReview_EnsureCache(MdiChild child) {
+	private void MarkdownReview_EnsureCache(MdiChild child, string snapshot = null) {
 	if (child == null) return;
 	HomerRichTextBox rtb = child.RTB;
 	if (rtb == null) return;
 
-	string sText = rtb.Text;
-	int iRevision = child.TextRevision;
-	if (child.MarkdownReviewHeadings != null && child.MarkdownReviewCacheRevision == iRevision) return;
+int iRevision = child.TextRevision;
+if (child.MarkdownReviewHeadings != null && child.MarkdownReviewCacheRevision == iRevision) return;
+string sText = snapshot ?? rtb.GetRange(0, rtb.TextLength);
 
 	List<int> headings, lists, items, links, tables;
 	List<int[]> inlineLinks;
@@ -17108,7 +17291,8 @@ catch {}
 	else AddMessage(bWantNoSync ? JezykInterfejsu.Wybierz("Open detached preview", "Otwórz odłączony podgląd") : JezykInterfejsu.Wybierz("Open preview", "Otwórz podgląd"));
 	return true;
 	}
-	MarkdownReview_ToggleCurrent(bWantNoSync);
+	++searchTicket;
+MarkdownReview_ToggleCurrent(bWantNoSync);
 	return true;
 	}
 
@@ -17507,7 +17691,8 @@ catch {}
 	// focus change to/from the preview otherwise queues the control name and
 	// buries our word, which made the direction feel reversed) and force-speak
 	// via the global path so our label is the last, unambiguous thing heard.
-	try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
+	if (Win32.GetForegroundWindow() != Handle) return;
+try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
 	AddMessage(sMessage, true);
 	} // MarkdownReview_Announce method
 
@@ -17585,8 +17770,16 @@ catch {}
 			child.MarkdownReviewAnnounceHeading = false;
 		rtb.SetGuard(true);
 
-	MarkdownReview_EnsureCache(child);
-	MarkdownReview_ShowView(child);
+	try {
+MarkdownReview_ShowView(child);
+} catch (Exception ex) {
+child.MarkdownReviewMode = child.MarkdownReviewNoSync = false;
+rtb.SetGuard(child.MarkdownReviewOldGuard);
+MarkdownReview_HideView(child);
+Util.LogDiagnosticException("preview_failed", ex);
+SetMessage(JezykInterfejsu.Wybierz("Could not open preview. Editing.", "Nie udało się otworzyć podglądu. Edycja."));
+return;
+}
 	MarkdownReview_Announce(bNoSync ? JezykInterfejsu.Wybierz("Preview detached", "Podgląd odłączony") : JezykInterfejsu.Wybierz("Preview", "Podgląd"));
 	} // MarkdownReview_Enter method
 
@@ -17599,10 +17792,9 @@ catch {}
 	int iRestorePos = child.MarkdownReviewSavedEditPos;
 	int iRestoreLen = child.MarkdownReviewSavedEditLength;
 
-	MarkdownReview_HideView(child);
-	child.MarkdownReviewMode = false;
-	child.MarkdownReviewNoSync = false;
-	rtb.SetGuard(child.MarkdownReviewOldGuard);
+child.MarkdownReviewMode = false;
+child.MarkdownReviewNoSync = false;
+rtb.SetGuard(child.MarkdownReviewOldGuard);
 
 	// Detached preview: return the caret to where editing was when the
 	// detached preview was entered, regardless of where the user browsed.
@@ -17616,7 +17808,8 @@ catch {}
 	}
 	catch {}
 	}
-	MarkdownReview_Announce(JezykInterfejsu.Wybierz("Editing", "Edycja"));
+	MarkdownReview_HideView(child);
+MarkdownReview_Announce(JezykInterfejsu.Wybierz("Editing", "Edycja"));
 	} // MarkdownReview_Exit method
 
 	private void MarkdownReview_ShowView(MdiChild child) {
@@ -17673,13 +17866,14 @@ catch {}
 		catch {}
 		child.MarkdownReviewRtbSelectionHandler = null;
 
-		try {child.MarkdownReviewView.Visible = false;} catch {}
+
 
 		try {
 		if (child.RTB != null) {
 		child.RTB.BringToFront();
 		child.RTB.Focus();
 		child.RTB.ScrollToCaret();
+child.MarkdownReviewView.Visible = false;
 		}
 		}
 		catch {}
@@ -17727,7 +17921,13 @@ catch {}
 		}
 
 			// Announce headings when moving with caret (e.g. arrow keys).
-				try {
+if (!child.MarkdownReviewAnnounceHeading) {
+    int currentStart = rtb.RowStart;
+    if (currentStart != child.MarkdownReviewLastHeadingRowStart) child.MarkdownReviewLastHeadingRowStart = -1;
+    if (currentStart != child.MarkdownReviewLastLinkRowStart) child.MarkdownReviewLastLinkRowStart = -1;
+    return;
+}
+try {
 				string sLine = rtb.RowText;
 				bool bAnnounceNavigation = child.MarkdownReviewAnnounceHeading;
 				int iLevel;
@@ -17874,7 +18074,8 @@ catch {}
 		}
 		catch {}
 
-		string sSource = rtb.Text;
+		string sSource = rtb.GetRange(0, rtb.TextLength);
+MarkdownReview_EnsureCache(child, sSource);
 		int[] aSourceToView;
 		int[] aViewToSource;
 		string sViewText = MarkdownReview_RenderTextForView(sSource, child.MarkdownReviewInlineLinks, out aSourceToView, out aViewToSource);
@@ -17898,9 +18099,10 @@ catch {}
 		if (bZamekMoj) child.MarkdownReviewSync = true;
 		try {
 		child.MarkdownReviewView.SuspendLayout();
-		child.MarkdownReviewView.Text = sViewText;
+		try {
+child.MarkdownReviewView.Text = sViewText;
 		MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToView);
-		child.MarkdownReviewView.ResumeLayout();
+		} finally { child.MarkdownReviewView.ResumeLayout(); }
 		child.MarkdownReviewViewRevision = iRevision;
 		}
 		finally {
@@ -18196,7 +18398,7 @@ catch {}
 		int v = aMap[i];
 		if (v < 0) v = 0;
 		if (v > iView) v = iView;
-		aReverse[v] = i;
+		aReverse[v] = i + 1; // Reserve zero for a position without a source character.
 		}
 
 		// DZIURY W MAPIE POWROTNEJ (znalezione przy renderowaniu znacznika
@@ -18209,19 +18411,11 @@ catch {}
 		// czemu kursor w dowolnym miejscu napisu "footnote 1" mapuje sie na
 		// znacznik [^1].
 		int iLast = 0;
-		bool[] aKnown = new bool[iView + 1];
-		for (int i = 0; i <= iLen; i++) {
-		int v = aMap[i];
-		if (v < 0) v = 0;
-		if (v > iView) v = iView;
-		aKnown[v] = true;
-		}
 		for (int v = 0; v <= iView; v++) {
-		if (aKnown[v]) iLast = aReverse[v];
-		else aReverse[v] = iLast;
-		}
-
-		aSourceToView = aMap;
+if (aReverse[v] != 0) iLast = aReverse[v]-1;
+aReverse[v] = iLast;
+}
+aSourceToView = aMap;
 		aViewToSource = aReverse;
 		return sb.ToString();
 		} // MarkdownReview_RenderTextForView method
@@ -18363,29 +18557,19 @@ catch {}
 	int iSelStart = rtb.SelectionStart;
 	int iSelLength = rtb.SelectionLength;
 
-	List<string> aLines = new List<string>();
-	List<int> aStarts = new List<int>();
-	int iPos = 0;
-	while (true) {
-	aStarts.Add(iPos);
-	int iEnd = sSource.IndexOf('\n', iPos);
-	if (iEnd < 0) iEnd = sSource.Length;
-	string sLine = sSource.Substring(iPos, iEnd - iPos);
-	if (sLine.EndsWith("\r")) sLine = sLine.Substring(0, sLine.Length - 1);
-	aLines.Add(sLine);
-	if (iEnd >= sSource.Length) break;
-	iPos = iEnd + 1;
-	}
-
-		bool bInFence = false;
+	bool bInFence = false;
 		Font fontBase = rtb.Font;
 		if (fontBase == null) return;
 		Dictionary<int, Font> dFonts = new Dictionary<int, Font>();
 		Dictionary<string, Font> dInlineFonts = new Dictionary<string, Font>();
-		for (int i = 0; i < aLines.Count; i++) {
-		string sLine = aLines[i];
-		int iStart = aStarts[i];
-		if (MarkdownReview_IsFenceLine(sLine)) {
+		int nextLine = 0;
+while (nextLine < sSource.Length) {
+int iStart = nextLine;
+int lineEnd = sSource.IndexOf('\n',iStart);
+if (lineEnd < 0) lineEnd = sSource.Length;
+nextLine = lineEnd + 1;
+string sLine = sSource.Substring(iStart,lineEnd-iStart).TrimEnd('\r');
+if (MarkdownReview_IsFenceLine(sLine)) {
 		bInFence = !bInFence;
 		continue;
 		}
@@ -18912,12 +19096,8 @@ get {
 return this.SelectionStart + this.SelectionLength;
 }
 set {
-this.DeselectAll();
-this.SelectionStart = value;
+this.Select(value, 0);
 this.ScrollToCaret();
-this.Update();
-this.Refresh();
-Application.DoEvents();
 // CZEKANIE PO KAZDYM RUCHU KURSORA - USUNIETE Z DOMYSLNEGO DZIALANIA
 // (zadanie 5, 12.09.2026).
 //
@@ -19009,11 +19189,11 @@ this.Col = value - 1;
 
 public double Percent {
 get {
-if (this.Text.Length == 0) return 0;
-else return Math.Round((double) ((100.0 * this.Index) / this.Text.Length), 1);
+int length = TextLength;
+return length == 0 ? 0 : Math.Round(100.0 * Index / length, 1);
 }
 set {
-int iIndex = (int) ((this.Text.Length * value) / 100.0);
+int iIndex = (int) ((this.TextLength * value) / 100.0);
 this.DeselectAll();
 this.SelectionStart = iIndex;
 }
@@ -19032,11 +19212,37 @@ int iCol = iColumn - 1;
 this.SetRowAndCol(iRow, iCol);
 } // SetLineAndColumn method
 
+public int FindLiteral(string text,int start,int end,bool reverse) {
+if (end < 0) end = TextLength;
+if (start < 0 || start >= end || text.Length == 0) return -1;
+int hit = Find(text,start,end,RichTextBoxFinds.NoHighlight | (reverse ? RichTextBoxFinds.Reverse : 0));
+return hit >= start && hit < end ? hit : -1;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+private struct TextRange { public int Start, End; public IntPtr Buffer; }
+[DllImport("user32.dll", CharSet=CharSet.Unicode, EntryPoint="SendMessageW")]
+private static extern IntPtr ReadRange(IntPtr handle, int message, IntPtr unused, ref TextRange range);
+
+// RichEdit positions are UTF-16 offsets. EM_GETTEXTRANGE leaves the caret,
+// selection, undo stack and screen reader focus untouched.
 public string GetRange(int iStart, int iEnd) {
-int iLength = iEnd - iStart ;
-string sText = this.Text;
-return sText.Substring(iStart, iLength);
-} // GetRange method
+int length = iEnd - iStart;
+int total = TextLength;
+if (iStart < 0 || length < 0 || iEnd > total) throw new ArgumentOutOfRangeException();
+if (length == 0) return "";
+// Include the neighbouring UTF-16 units. RichEdit can round a start
+// inside a surrogate pair down to the beginning of that character.
+int left = Math.Max(0,iStart-1), right = iEnd < total ? iEnd+1 : iEnd;
+TextRange range = new TextRange { Start=left, End=right,
+    Buffer=Marshal.AllocHGlobal(checked((right-left+4)*2)) };
+try {
+int count = ReadRange(Handle, 0x044B, IntPtr.Zero, ref range).ToInt32();
+if (count == right-left && (left == 0 || !Char.IsSurrogate((char)Marshal.ReadInt16(range.Buffer))))
+    return Marshal.PtrToStringUni(IntPtr.Add(range.Buffer,(iStart-left)*2), length).Replace('\r','\n');
+return Text.Substring(iStart,length);
+} finally { Marshal.FreeHGlobal(range.Buffer); }
+}
 
 public void ReplaceRange(int iStart, int iEnd, string sText) {
 this.DeselectAll();
@@ -19261,12 +19467,11 @@ return this.GetFirstCharIndexFromLine(iRow);
 } // GetRowStart method
 
 public string GetRowText(int iRow) {
-int iStart = this.GetFirstCharIndexFromLine(iRow);
-int iEnd = this.GetFirstCharIndexFromLine(iRow + 1);
-// Dialog.Show("iStart " + iStart, "iEnd " + iEnd);
-if (iEnd == -1) iEnd = this.Text.Length;
-else iEnd --;
-return this.GetRange(iStart, iEnd);
+int iStart = GetFirstCharIndexFromLine(iRow);
+if (iStart < 0) return "";
+int iEnd = GetFirstCharIndexFromLine(iRow + 1);
+if (iEnd < 0) iEnd = TextLength;
+return GetRange(iStart, iEnd).TrimEnd('\r','\n');
 } // GetRowText method
 
 public bool SetWrap(bool bWrap) {
@@ -23254,10 +23459,15 @@ return enUtf8b;
 // metody wolajacej.  Zwraca null, gdy detektor nie rozstrzygnal.
 [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 private static Encoding DetectEncodingUde(string sFile, Encoding enUtf8b) {
-byte[] aBytes = System.IO.File.ReadAllBytes(sFile);
-if (aBytes.Length == 0) return enUtf8b;
 Ude.CharsetDetector charsetDetector = new Ude.CharsetDetector();
-charsetDetector.Feed(aBytes, 0, aBytes.Length);
+byte[] aBytes;
+using (FileStream input = System.IO.File.OpenRead(sFile)) {
+if (input.Length == 0) return enUtf8b;
+using (var reader = new BinaryReader(input, Encoding.UTF8, true))
+    aBytes = reader.ReadBytes((int)Math.Min(4096, input.Length));
+input.Position = 0;
+charsetDetector.Feed(input);
+}
 charsetDetector.DataEnd();
 string sCharset = charsetDetector.Charset;
 // POLSKIE LITERY W PLIKU ANSI (punkt 3 mapy drogowej, zmierzone 28.08.2026).
@@ -23276,7 +23486,12 @@ string sCharset = charsetDetector.Charset;
 // Plik, ktory JEST poprawnym UTF-8, nadal idzie na utf8b; czysty ASCII
 // takze, bo kazdy bajt ASCII jest poprawnym UTF-8.
 if (String.IsNullOrEmpty(sCharset)) {
-if (!IsStrictUtf8(aBytes)) return PickPolishLegacyEncoding(aBytes);
+try {
+using (var reader = new StreamReader(sFile, new UTF8Encoding(false,true), false)) {
+char[] buffer = new char[16384];
+while (reader.Read(buffer,0,buffer.Length) != 0) {}
+}
+} catch (DecoderFallbackException) { return PickPolishLegacyEncoding(System.IO.File.ReadAllBytes(sFile)); }
 return enUtf8b;
 }
 Encoding enDetected = CharsetName2Encoding(sCharset, enUtf8b);
@@ -24135,7 +24350,7 @@ return RegExpReplace(sText, sMatch, sReplace, bCaseSensitive);
 public static string RegExpReplace(string sText, string sMatch, string sReplace, bool bCaseSensitive) {
 RegexOptions options = RegexOptions.Multiline;
 if (!bCaseSensitive) options |= RegexOptions.IgnoreCase;
-Regex rx = new Regex(sMatch, options);
+Regex rx = new Regex(sMatch, options, TimeSpan.FromSeconds(2));
 string sReturn = rx.Replace(sText, sReplace);
 return sReturn;
 } // RegExpReplace method
@@ -24235,7 +24450,7 @@ public static object[] RegExpContains(string sText, string sMatch, bool bCaseSen
 RegexOptions options = RegexOptions.Multiline;
 if (!bCaseSensitive) options |= RegexOptions.IgnoreCase;
 if (bLast) options |= RegexOptions.RightToLeft;
-Regex rx = new Regex(sMatch, options);
+Regex rx = new Regex(sMatch, options, TimeSpan.FromSeconds(2));
 
 Match match = rx.Match(sText, iStart);
 object[] aReturn = new object[] {-1, null};
@@ -24425,16 +24640,8 @@ return sText;
 
 public static string Convert2WinLineBreak(string sText) {
 //Convert to standard Windows line break, \r\nVar;
-string sMatch, sReplace;
-sMatch = "\r\n";
-sReplace = "\n";
-sText = Util.RegExpReplaceCase(sText, sMatch, sReplace);
-sMatch = "\r";
-sText = Util.RegExpReplaceCase(sText, sMatch, sReplace);
-sMatch = "\n";
-sReplace = "\r\n";
-sText = Util.RegExpReplaceCase(sText, sMatch, sReplace);
-return sText;
+
+return sText.Replace("\r\n","\n").Replace('\r','\n').Replace("\n","\r\n");
 } // Convert2WinLineBreakMethod
 
 public static int RunHideWait(string sPath) {
