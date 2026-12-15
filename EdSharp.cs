@@ -8173,7 +8173,10 @@ public string Los = "";       // co sie z nim stalo - do podsumowania
 }
 
 public void SpellCheckSystem() {
-HomerRichTextBox rtb = this.Child.RTB;
+MdiChild source = Child;
+HomerRichTextBox rtb = source.RTB;
+int originalStart = rtb.SelectionStart;
+int originalLength = rtb.SelectionLength;
 int iBaza;
 string sText;
 // SPRAWDZANIE OD KURSORA, NIE OD POCZATKU PLIKU (12.09.2026, na prosbe
@@ -8190,7 +8193,7 @@ string sText;
 bool bOdKursora = false;
 if (rtb.SelectionLength > 0) { AddMessage("Selected"); iBaza = rtb.SelectionStart; sText = rtb.SelectedText; }
 else if (rtb.SelectionStart > 0) {
-bOdKursora = true; iBaza = rtb.SelectionStart; sText = rtb.Text.Substring(iBaza);
+bOdKursora = true; iBaza = rtb.SelectionStart; sText = rtb.GetRange(iBaza, rtb.TextLength);
 AddMessage(JezykInterfejsu.Wybierz("From cursor", "Od kursora"));
 }
 else { AddMessage(JezykInterfejsu.Wybierz("All", "Wszystko")); iBaza = 0; sText = rtb.Text; }
@@ -8207,7 +8210,7 @@ lBledy = Pisownia.Sprawdz(sText);
 }
 if (lBledy.Count == 0) {
 string sGdzie = bOdKursora ? JezykInterfejsu.Wybierz("No spelling errors from the cursor to the end", "Brak błędów pisowni od kursora do końca") : JezykInterfejsu.Wybierz("No spelling errors found", "Nie znaleziono błędów pisowni");
-AddMessage(sGdzie); Say.say(sGdzie); return;
+FinishSpelling(source, sGdzie); return;
 }
 
 List<BladWTrakcie> lStan = new List<BladWTrakcie>();
@@ -8407,7 +8410,15 @@ foreach (BladWTrakcie w in lDoZamiany) {
 int iOd = iBaza + w.B.Start;
 rtb.ReplaceRange(iOd, iOd + w.B.Dlugosc, w.Nowe);
 }
-rtb.Index = iBaza;
+// Do not send redundant caret and scroll events as the modal window closes.
+if (bPrzerwane && lDoZamiany.Count == 0) {
+    if (rtb.SelectionStart != originalStart || rtb.SelectionLength != originalLength) {
+        rtb.Select(originalStart, originalLength);
+        rtb.ScrollDocumentCaret();
+    }
+} else if (rtb.SelectionStart != iBaza || rtb.SelectionLength != 0) {
+    rtb.Index = iBaza;
+}
 
 // Podsumowanie wymienia tylko to, co faktycznie sie stalo - zerowe liczniki
 // sa halasem, przez ktory trzeba przesluchac cale zdanie.
@@ -8418,9 +8429,14 @@ if (iIgnorowanych > 0) lCzesci.Add(String.Format(JezykInterfejsu.Wybierz("{0} ig
 if (iPominietych > 0) lCzesci.Add(String.Format(JezykInterfejsu.Wybierz("{0} skipped", "Pominięto: {0}"), iPominietych));
 if (lCzesci.Count == 0) lCzesci.Add(JezykInterfejsu.Wybierz("nothing changed", "nic nie zmieniono"));
 string sPodsumowanie = String.Join(", ", lCzesci.ToArray()) + (bPrzerwane ? JezykInterfejsu.Wybierz(", stopped", ", przerwano") : "");
-AddMessage(sPodsumowanie);
-Say.say(sPodsumowanie);
+FinishSpelling(source, sPodsumowanie);
 } // SpellCheckSystem method
+
+private void FinishSpelling(MdiChild source, string message) {
+    if (IsDisposed || source.IsDisposed || Child != source) return;
+    FocusChildEditControl();
+    AnnounceDialogResult(source, source.TextRevision, source.RTB.Index, message);
+}
 
 // Ile razy ten sam wyraz jest jeszcze do sprawdzenia - decyduje o tym, czy
 // pokazac "Replace all" i czy zapowiedziec powtorzenia.
@@ -12602,7 +12618,12 @@ private bool HandleFileSlotKey(Keys keyData) {
                     if (child.MarkdownReviewView != null)
                         Win32.SendMessage(child.MarkdownReviewView.Handle,0x00B7,0,0);
                 } else rtb.ScrollDocumentCaret();
-                string message = GetDocumentNavigationNodeLabel(headings[index]);
+                AnnounceDialogResult(child,revision,target,GetDocumentNavigationNodeLabel(headings[index]));
+                } // ShowDocumentNavigationTree method
+
+                // A new key or deactivation supersedes pending dialog speech.
+                private void AnnounceDialogResult(MdiChild child,int revision,int target,string message) {
+                HomerRichTextBox rtb = child.RTB;
                 int ticket = ++modeAnnouncement;
                 IntPtr owner = Handle;
                 BeginInvoke((MethodInvoker)delegate {
@@ -12617,7 +12638,7 @@ private bool HandleFileSlotKey(Keys keyData) {
                             Win32.GetForegroundWindow() == owner;
                     });
                 });
-                } // ShowDocumentNavigationTree method
+                } // AnnounceDialogResult method
 
 				private static int GetCurrentMarkdownSectionHeadingIndex(List<MarkdownSectionHeading> headings, int iCurrent) {
 				int low=0, high=headings.Count;
