@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.145 – podręcznik do pracy z tekstem
+# EdSharpNG 5.0.146 – podręcznik do pracy z tekstem
 
 Załóżmy, że po spotkaniu mamy do napisania krótką notatkę. Na razie przyda się kilka zdań, za chwilę dojdzie lista spraw do załatwienia, a na końcu podpis, który wpisujemy po raz kolejny. Przy tej okazji poznamy kilka możliwości EdSharpa.
 
