@@ -127,7 +127,7 @@ Go to Folder, Shift+F4, Go to folder containing recent or favorite files
 Go to Special Folder, Control+Shift+F4, Go to special folder of Windows
 Run Configured Tool, (no key assigned), Run the command line in the GoToEnVironment option (menu only, no shortcut)
 
-Spell Check, F7, Spell check from the cursor to the end, or selected text
+Spell Check, F7, Check spelling from the cursor or in the selection. Escape closes the list and restores the selection if nothing was replaced
 Word Spelling Menu, Apps, Menu for the word at the cursor: add to dictionary, ignore, replacements
 Thesaurus, Shift+F7, Look up Polish synonyms locally for the word at cursor; Enter replaces it
 Lookup Term, Alt+F7, Look up information from dictionary.com, thesaurus.com, and wikipedia.org

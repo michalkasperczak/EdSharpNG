@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.147 offline handbook — DRAFT of the new PL/EN menu
+# EdSharpNG 5.0.148 offline handbook — DRAFT of the new PL/EN menu
 
 > **Unpublished DRAFT.** This handbook describes the frozen target PL/EN menu model, not Michał's installed release. It does not claim that the exercises were run in the GUI or measured with live NVDA. Work in a new file or an exercise copy, never in your own document.
 
@@ -33,6 +33,12 @@ Exercise: [01 — document and save](exercises/01-document-and-save.md).
 Exercise: [02 — selection and search](exercises/02-selection-and-search.md).
 
 <!-- lesson: markdown-preview -->
+F7 – check the selection or the text from the cursor to the end.
+
+Escape – close the spelling list. If you made no replacements, the original selection returns. When correcting a word from the list, the first press returns to the list.
+
+F6 – open the heading tree after returning to the editor.
+
 ## 3. Markdown and preview
 
 **Goal.** Write a heading, list, and link, then check preview.

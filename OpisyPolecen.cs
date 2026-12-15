@@ -125,7 +125,7 @@ public static class OpisyPolecen
         Dodaj(d, "Go to Folder", "Przechodzi do folderu zawierającego ostatnie lub ulubione pliki");
         Dodaj(d, "Go to Special Folder", "Przechodzi do specjalnego folderu Windows");
         Dodaj(d, "Run Configured Tool", "Uruchamia polecenie skonfigurowane w opcji narzędzia");
-        Dodaj(d, "Spell Check", "Sprawdza pisownię od kursora do końca albo w zaznaczonym tekście");
+        Dodaj(d, "Spell Check", "Sprawdza pisownię od kursora albo w zaznaczeniu. Escape zamyka listę i przywraca zaznaczenie, jeśli nie było zamian");
         Dodaj(d, "Word Spelling Menu", "Otwiera menu pisowni słowa przy kursorze");
         Dodaj(d, "Thesaurus", "Wyszukuje lokalne polskie lub angielskie synonimy");
         Dodaj(d, "Thesaurus Dictionary", "Otwiera Ustawienia przy wyborze słownika synonimów");

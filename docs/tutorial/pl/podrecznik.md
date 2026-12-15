@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.147 – podręcznik do pracy z tekstem
+# EdSharpNG 5.0.148 – podręcznik do pracy z tekstem
 
 Załóżmy, że po spotkaniu mamy do napisania krótką notatkę. Na razie przyda się kilka zdań, za chwilę dojdzie lista spraw do załatwienia, a na końcu podpis, który wpisujemy po raz kolejny. Przy tej okazji poznamy kilka możliwości EdSharpa.
 
@@ -41,6 +41,12 @@ W edycji Ctrl+F6 otwiera listę łączy. Znasz początek nazwy? Wpisz kilka lite
 [Ćwiczenie 2. Zaznaczamy dwa wiersze i szukamy powtarzającego się słowa](exercises/02-zaznaczanie-i-wyszukiwanie.md)
 
 <!-- lesson: markdown-preview -->
+F7 – sprawdź pisownię zaznaczonego fragmentu albo tekstu od kursora do końca.
+
+Escape – zamknij listę błędów. Jeśli nie było zamian, wrócisz do poprzedniego zaznaczenia. Gdy poprawiasz jedno słowo z listy, pierwsze naciśnięcie wraca do listy.
+
+F6 – otwórz drzewo nagłówków po powrocie do edycji.
+
 ## 3. Markdown i podgląd
 
 Otwórz naszą notatkę. Na początku wiersza z tytułem wpisz znak kratki i spację, tak by cały wiersz brzmiał `# Spotkanie`. Zostaw pusty wiersz, a w następnym wpisz `- kawa`.
