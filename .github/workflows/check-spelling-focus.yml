@@ -1,99 +1,106 @@
-name: Check spelling and heading focus
+name: Publish verified 5.0.148
 on:
   push:
     branches: [codex/spelling-focus-147]
 permissions:
   contents: read
+  actions: read
 jobs:
-  verify:
-    runs-on: windows-2022
-    timeout-minutes: 20
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 16fd3279c783d9a74cae5f5e84dc8dcac2d948c4
-          persist-credentials: false
-      - name: Build and verify navigation
+      - name: Publish only the previously verified 5.0.148 files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: michalkasperczak/EdSharpNG
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/master --jq .sha)" = "16fd3279c783d9a74cae5f5e84dc8dcac2d948c4"
+          test "$(gh release view --json tagName --jq .tagName)" = v5.0.147
+          gh run download 49558756360 --name release148 --dir release
+          cd release
+          cat > ../expected <<'HASHES'
+          29a538cbca13f0228c4a46cf1db0d595bacb98ff1d285159675ae8ddb723c756  EdSharpNG_5.0.148_offline_PL_EN.zip
+          9a02efb469513ed2d09426aeddd2aacce6d99dc572920ebe4dc9aac171bdd00e  EdSharpNG_Setup_5.0.148.exe
+          a73d30e2588966bfc23dd2c8969f7e29c1a0c97f8ae1a4054339fac115647df1  EdSharpNG-spellcheck-5.0.3.nvda-addon
+          3d60a3218fda97ce21d9b699f4fc6dd414c6ff6391078fbf9db2b194cce4417d  payload.json
+          HASHES
+          sha256sum --check ../expected
+          test "$(find . -type f | wc -l)" = 4
+          cat > ../notes.md <<'END'
+          ## EdSharpNG 5.0.148
+
+          Po zamknięciu listy błędów pisowni EdSharp przekazuje podsumowanie do NVDA tylko raz. Okno edytora może wtedy obsłużyć następne polecenie bez czekania na odpowiedź czytnika.
+
+          F7 – sprawdź pisownię zaznaczenia albo tekstu od kursora do końca.
+
+          Escape – zamknij listę błędów. Jeśli nie było zamian, odzyskasz poprzednie zaznaczenie. Kiedy poprawiasz jedno słowo wybrane z listy, pierwsze naciśnięcie wraca do listy.
+
+          F6 – po powrocie do edycji otwórz drzewo nagłówków.
+
+          Zmiana dotyczy systemowego sprawdzania pisowni w Windows. Przejście z listy błędów do nagłówków sprawdziliśmy na dużym dokumencie bez uruchomionego NVDA. Dodatek pozostaje w wersji 5.0.3.
+
+          F11 – aktualizacja z zachowaniem otwartych dokumentów.
+
+          ## SHA-256
+          END
+          while read -r hash file; do printf '\n- `%s` – SHA-256: %s\n' "$file" "$hash" >> ../notes.md; done < ../expected
+          gh release create v5.0.148 --draft --target 16fd3279c783d9a74cae5f5e84dc8dcac2d948c4 --title 'EdSharpNG 5.0.148 – powrót z pisowni do nagłówków' --notes-file ../notes.md ./*
+          id=$(gh release view v5.0.148 --json databaseId --jq .databaseId)
+          gh api repos/$GH_REPO/releases/$id > ../draft.json
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          r=json.load(open('../draft.json'))
+          assert r['draft'] and r['target_commitish']=='16fd3279c783d9a74cae5f5e84dc8dcac2d948c4' and r['tag_name']=='v5.0.148'
+          assert r['body'].replace('\r','').strip()==open('../notes.md').read().strip()
+          assert len(r['assets'])==4
+          for a in r['assets']:
+              p=pathlib.Path(a['name'])
+              assert a['state']=='uploaded' and a['size']==p.stat().st_size and a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+              print(a['name'],a['size'],a['digest'])
+          PY
+          gh release edit v5.0.148 --draft=false --latest
+          test "$(gh api repos/$GH_REPO/commits/v5.0.148 --jq .sha)" = "16fd3279c783d9a74cae5f5e84dc8dcac2d948c4"
+          gh release view v5.0.148 --json url,isDraft,tagName
+  check:
+    needs: publish
+    runs-on: windows-2022
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Check public updater from the previous release
         shell: pwsh
         run: |
-          # Use the installed UI Automation assemblies, including notification types.
-          $cmd = [IO.File]::ReadAllText("$PWD\BuildEdSharp.cmd")
-          [IO.File]::WriteAllText("$PWD\BuildEdSharp.cmd",($cmd -replace '(?m)^set "refDir=[^"]+"','set "refDir=%TEMP%\no-ref-pack"'),[Text.Encoding]::ASCII)
-          cmd.exe /c 'set "PSModulePath=%windir%\System32\WindowsPowerShell\v1.0\Modules" && BuildEdSharp.cmd /offline'
-          Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' -ErrorAction SilentlyContinue
-          if ($LASTEXITCODE) { Get-Content BuildEdSharp.log -Tail 25; throw 'Build failed' }
-          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:FocusCheck.exe testy\test_tree_bookmarks.cs
-          if ($LASTEXITCODE) { throw 'Test build failed' }
-          .\FocusCheck.exe "$env:RUNNER_TEMP\edsharp-tree" en
-          if ($LASTEXITCODE) { throw 'Heading navigation failed' }
-          .\FocusCheck.exe "$env:RUNNER_TEMP\edsharp-spelling" pl spelling
-          if ($LASTEXITCODE) { throw 'Spelling and focus check failed' }
-      - name: Test release and assemble verified offline package
-        shell: pwsh
-        run: |
-          $csc="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          foreach($name in 'paragraph_layout','navigation_145','routes_145','update_checkpoint_unicode','documents_144'){
-            & $csc /nologo /optimize+ /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll "/out:$name.exe" "testy\test_$name.cs"
-            if($LASTEXITCODE){throw "compile $name"}
-            $argv=@("$PWD\test-$name")
-            if($name -ne 'update_checkpoint_unicode'){$argv+='pl'}
-            & ".\$name.exe" @argv
-            if($LASTEXITCODE){throw $name}
-          }
-          New-Item -ItemType Directory -Force previous,release | Out-Null
-          $url="https://github.com/michalkasperczak/EdSharpNG/releases/download/v5.0.147"
-          foreach($file in 'EdSharpNG_5.0.147_offline_PL_EN.zip','payload.json','EdSharpNG-spellcheck-5.0.3.nvda-addon'){
-            curl.exe -fsSL --retry 3 "$url/$file" -o "previous/$file"
-            if($LASTEXITCODE){throw $file}
-          }
+          $prefix='https://github.com/michalkasperczak/EdSharpNG/releases/download'
+          curl.exe -fsSL --retry 3 "$prefix/v5.0.147/EdSharpNG_5.0.147_offline_PL_EN.zip" -o old.zip
+          if((Get-FileHash old.zip).Hash -ne 'accdd681ca9635208746ce94a3fc636febdfea52257583c04c3896ad20d81648'){throw 'archive'}
+          python -c "import zipfile;zipfile.ZipFile('old.zip').extractall('old',['EdSharpNG.exe','Tektosyne.dll','Ude.dll'])"
+          Set-Location old
           @'
-          from pathlib import Path
-          import hashlib,json,zipfile,shutil
-          old=Path("previous")
-          out=Path("release")
-          root=Path("stage")
-          def sha(b):return hashlib.sha256(b).hexdigest()
-          manifest=old/"payload.json"
-          assert sha(manifest.read_bytes())=="05ee1c51058d080498effbd5b6315adb96973a2c43b030805f5ecd1d84f7c5c1"
-          files=json.loads(manifest.read_bytes())
-          archive=old/"EdSharpNG_5.0.147_offline_PL_EN.zip"
-          assert sha(archive.read_bytes())=="accdd681ca9635208746ce94a3fc636febdfea52257583c04c3896ad20d81648"
-          addon=old/"EdSharpNG-spellcheck-5.0.3.nvda-addon"
-          assert sha(addon.read_bytes())=="a73d30e2588966bfc23dd2c8969f7e29c1a0c97f8ae1a4054339fac115647df1"
-          shutil.copyfile(addon,out/addon.name)
-          updates=set("EdSharp.cs EdSharp_Setup.iss docs/tutorial/pl/podrecznik.md docs/tutorial/en/handbook.md docs/tutorial/html/pl/podrecznik.html docs/tutorial/html/en/handbook.html Hotkeys.ini EdSharp_Hotkeys.txt OpisyPolecen.cs EdSharpNG.exe EdSharpUpdate.exe".lower().split())
-          assert not root.exists() or not any(root.rglob("*"))
-          with zipfile.ZipFile(archive) as z:
-           assert len(files)==len(z.namelist())==1140
-           for n,v in files.items():
-            dest=root/n
-            assert root.resolve() in dest.resolve().parents
-            data=z.read(n)
-            assert sha(data)==v['sha256'] and len(data)==v['size'],n
-            if n.lower().replace(chr(92),'/') in updates:
-             if n.lower()=='edsharpng.exe':(old/n).write_bytes(data)
-             updates.remove(n.lower().replace(chr(92),'/'))
-             data=Path(n).read_bytes()
-            dest.parent.mkdir(parents=True,exist_ok=True)
-            dest.write_bytes(data)
-            files[n]=dict(sha256=sha(data),size=len(data))
-          assert not updates,updates
-          assert "5.0.148".encode("utf-16le") in (root/"EdSharpNG.exe").read_bytes()
-          (out/'payload.json').write_text(json.dumps(files,indent=2))
-          dst=out/"EdSharpNG_5.0.148_offline_PL_EN.zip"
-          with zipfile.ZipFile(dst,'w',zipfile.ZIP_DEFLATED) as z:
-           for n in files:z.write(root/n,n)
-          with zipfile.ZipFile(dst) as z:
-           for n,v in files.items():assert sha(z.read(n))==v['sha256'],n
-          print("verified",len(files))
-          '@ | Set-Content pack.py -Encoding utf8
-          python pack.py
-          if($LASTEXITCODE){throw 'package'}
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Q "/O$PWD\release" EdSharp_Setup.iss
-          if($LASTEXITCODE){throw 'installer'}
-          Get-ChildItem release -File | ForEach-Object {"$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)"}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release148
-          path: release/
-          retention-days: 3
+          using System;
+          using EdSharp;
+          class VerifyUpdate {
+            static int Main(){
+              string notes,url;int status;
+              string tag=Util.FetchLatestRelease("michalkasperczak/EdSharpNG",Util.EdSharpInstallerAssetContract,out notes,out url,out status);
+              string sum=UpdateStore.FindInstallerSha256(notes,url,Util.EdSharpInstallerAssetName(tag));
+              Console.WriteLine("F11 "+App.VersionString+" HTTP "+status+" "+tag+" "+url+" "+sum);
+              return tag=="v5.0.148" && url.EndsWith("/v5.0.148/EdSharpNG_Setup_5.0.148.exe") && sum=="9a02efb469513ed2d09426aeddd2aacce6d99dc572920ebe4dc9aac171bdd00e"?0:1;
+            }
+          }
+          '@ | Set-Content check.cs
+          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:check.exe check.cs
+          if($LASTEXITCODE){throw 'compile'}
+          curl.exe -fsSL --retry 3 "$prefix/v5.0.148/EdSharpNG_Setup_5.0.148.exe" -o setup.exe
+          if((Get-FileHash setup.exe).Hash -ne '9a02efb469513ed2d09426aeddd2aacce6d99dc572920ebe4dc9aac171bdd00e'){throw 'installer'}
+          for($i=0;$i -lt 7;$i++){
+            .\check.exe
+            if(!$LASTEXITCODE){exit 0}
+            Start-Sleep -Seconds 15
+          }
+          throw 'F11'
