@@ -92,6 +92,34 @@ bool timedOut=false;
 try {Util.RegExpContainsCase(new string('a',32)+"!","^(a+)+$");}
 catch(System.Text.RegularExpressions.RegexMatchTimeoutException){timedOut=true;}
 Check(timedOut,"regex timeout");
+var para=typeof(MdiFrame).GetMethod("ParagraphRange",BindingFlags.NonPublic|BindingFlags.Static);
+string sample="Żółw 🐢\nwiersz\n \t\n   Drugi\n\n\n Trzeci\n\nCzwarty\n\n";
+r.Text=sample;
+var fwd=new System.Text.RegularExpressions.Regex(App.MatchParagraph);
+var back=new System.Text.RegularExpressions.Regex(App.MatchParagraph,System.Text.RegularExpressions.RegexOptions.RightToLeft);
+foreach(bool rev in new[]{false,true}) for(int pos=0;pos<=sample.Length;pos++){
+r.Select(pos,0);
+int caret=r.Index;
+var match=rev?back.Match(sample.Substring(0,caret)):fwd.Match(sample.Substring(caret));
+int left=rev?0:sample.Length,right=left;
+if(match.Success){
+if(rev){
+right=match.Index;
+var prev=back.Match(sample.Substring(0,right));
+if(prev.Success)left=prev.Index+prev.Length;
+}else{
+left=caret+match.Index+match.Length;
+var next=fwd.Match(sample.Substring(left));
+if(next.Success)right=left+next.Index+next.Length;
+}}
+object[] vals={r,rev,0,0,false};para.Invoke(null,vals);
+if((int)vals[2]!=left || (int)vals[3]!=right || (bool)vals[4]==match.Success)
+throw new Exception("paragraph mismatch "+pos+" "+rev+" "+left+" "+right+" vs "+vals[2]+" "+vals[3]);
+}
+Check(true,"all paragraph positions match legacy regex in both directions");
+r.Text="Start\n"+new string(' ',9000)+"\nDrugi\n\nTrzeci";r.Select(0,0);
+Key(Keys.Control|Keys.Down);Check(r.Index==9007,"paragraph separator across chunks");
+Key(Keys.Control|Keys.Up);Check(r.Index==0,"previous across chunks");
 string seed=new string('x',65535)+"🐢żółw\n";
 r.Text=seed;r.Modified=true;
 Check(child.SaveTextOrRtfFile(path)&&File.ReadAllText(path)==seed && !r.Modified,"atomic LF save split surrogate");
@@ -128,6 +156,18 @@ Check(r.Index==r.TextLength && pulses>1,"responsive search pulses="+pulses);
 
 Time("save 8M",1,delegate {Check(child.SaveTextOrRtfFile(path),"save");});
 Check(File.ReadAllText(path)==r.Text,"8M round trip");
+var paragraphs=new StringBuilder();
+while(paragraphs.Length<8388608)paragraphs.Append("Pierwszy wiersz.\nDrugi wiersz.\n\n");
+r.Text=paragraphs.ToString();r.Select(0,0);
+Time("range 4K",5,delegate { r.GetRange(0,4096); });
+Time("set index",5,delegate {r.Index=3;});
+Time("WinForms ScrollToCaret",2,delegate {r.ScrollToCaret();});
+r.Select(0,0);
+Time("Ctrl+Down 8M",30,delegate {Message msg=new Message();frame.ProcessCmdKey_Helper(ref msg,Keys.Control|Keys.Down);});
+Check(r.Index==30*"Pierwszy wiersz.\nDrugi wiersz.\n\n".Length,"30 paragraphs forward");
+Time("Ctrl+Up 8M",30,delegate {Message msg=new Message();frame.ProcessCmdKey_Helper(ref msg,Keys.Control|Keys.Up);});
+Check(r.Index==0,"30 paragraphs back");
+Application.DoEvents();
 string dos=Path.Combine(dir,"windows.txt");
 File.WriteAllText(dos,"Żółw\r\nŁódź\r\n",new UTF8Encoding(false));
 Check(child.LoadTextOrRtfFile(dos,true) && r.Text=="Żółw\nŁódź\n","UTF8 without BOM CRLF");

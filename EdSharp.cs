@@ -2519,7 +2519,7 @@ this.KeyPreview = true;
 // actual edit control, so the screen reader loses the caret until the user
 // re-enters the window or toggles preview (double Escape). Force focus back
 // onto the active child's real edit control.
-this.Deactivate += delegate { ++searchTicket; };
+this.Deactivate += delegate { ++searchTicket; ++paragraphTicket; };
 this.Activated += delegate(object o, EventArgs e) {
 FocusChildEditControl();
 };
@@ -6226,13 +6226,13 @@ NavigatePriorMatchReaderSaysAll(App.MatchSentence);
 if (menuItem == menuNavigateNextParagraph) {
 // Control with Up/Down is a screen reader paragraph command too, so the
 // reader speaks the destination itself -- we only move the caret.
-NavigateNextMatch(App.MatchParagraph, false, true);
+NavigateParagraph(false);
 }
 
 if (menuItem == menuNavigatePriorParagraph) {
 // Control with Up/Down is a screen reader paragraph command too, so the
 // reader speaks the destination itself -- we only move the caret.
-NavigatePriorMatch(App.MatchParagraph, false, true);
+NavigateParagraph(true);
 }
 
 // A section in this fork is a Markdown heading, not the original
@@ -9913,8 +9913,14 @@ SetStatus(this.statusBar.Items[0].Text + "   " + sText);
 // has been handled, because the reader speaks after that point too.
 string sRest = GetTextAfterReaderUnit(sText);
 if (sRest.Length > 0) {
+MdiChild source = Child;
+int ticket = paragraphTicket, revision = source.TextRevision, position = source.RTB.Index;
 this.BeginInvoke((MethodInvoker) delegate {
-try {Util.Say(sRest, true);} catch {}
+try {
+if (!IsDisposed && ticket == paragraphTicket && Child == source && !source.IsDisposed &&
+    source.TextRevision == revision && source.RTB.Index == position &&
+    Win32.GetForegroundWindow() == Handle) Util.Say(sRest);
+} catch (InvalidOperationException) {}
 });
 }
 return;
@@ -9922,6 +9928,64 @@ return;
 try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
 AddMessage(sText, true);
 } // AnnounceNavigateMessage method
+
+private int paragraphTicket;
+
+// EdSharp paragraphs are separated by a whitespace run containing at least
+// two hard line breaks. Keep the same boundaries as App.MatchParagraph,
+// including indentation. Visual wrapping must never create a new paragraph.
+private static bool ParagraphBreak(HomerRichTextBox box, int from, int limit, bool reverse,
+    out int first, out int after) {
+first = after = -1;
+int lines = 0;
+const int blockSize = 4096;
+while (reverse ? from > 0 : from < limit) {
+    int left = reverse ? Math.Max(0,from-blockSize) : from;
+    int right = reverse ? from : from + Math.Min(blockSize,limit-from);
+    string part = box.GetRange(left,right);
+    for (int i = reverse ? part.Length-1 : 0; i >= 0 && i < part.Length; i += reverse ? -1 : 1) {
+        char c = part[i];
+        if (!Char.IsWhiteSpace(c)) {
+            if (lines >= 2) return true;
+            first = after = -1;
+            lines = 0;
+            continue;
+        }
+        if (!reverse || after < 0) after = left+i+1;
+        if (c == '\n') {
+            if (reverse || first < 0) first = left+i;
+            lines++;
+        }
+    }
+    from = reverse ? left : right;
+}
+return lines >= 2;
+}
+
+internal static void ParagraphRange(HomerRichTextBox box, bool reverse, out int start, out int end, out bool boundary) {
+int length = box.TextLength, first, after;
+boundary = !ParagraphBreak(box, box.Index, length, reverse, out first, out after);
+if (boundary) { start = end = reverse ? 0 : length; return; }
+if (reverse) {
+    end = first;
+    start = ParagraphBreak(box,end,length,true,out first,out after) ? after : 0;
+} else {
+    start = after;
+    end = ParagraphBreak(box,start,length,false,out first,out after) ? after : length;
+}
+}
+
+private void NavigateParagraph(bool reverse) {
+++paragraphTicket;
+HomerRichTextBox box = Child.RTB;
+int start, end;
+bool boundary;
+ParagraphRange(box,reverse,out start,out end,out boundary);
+if (boundary) AddMessage(reverse ? JezykInterfejsu.Wybierz("Top!", "Początek!") :
+    JezykInterfejsu.Wybierz("Bottom!", "Koniec!"));
+box.Index = start;
+if (end > start) AnnounceNavigateMessage(box.GetRange(start,end),true);
+}
 
 public void NavigateNextMatch(string sMatch) {
 bool bLine = false;
@@ -12615,7 +12679,7 @@ if (aSourceToView != null && iSourceIndex < aSourceToView.Length) iViewIndex = a
 if (iViewIndex < 0) iViewIndex = 0;
 if (iViewIndex > child.MarkdownReviewView.TextLength) iViewIndex = child.MarkdownReviewView.TextLength;
 child.MarkdownReviewView.Select(iViewIndex, 0);
-child.MarkdownReviewView.ScrollToCaret();
+Win32.SendMessage(child.MarkdownReviewView.Handle,0x00B7,0,0);
 }
 catch {}
 } // MarkdownReview_GoToSourceIndex method
@@ -17292,6 +17356,7 @@ catch {}
 	return true;
 	}
 	++searchTicket;
+++paragraphTicket;
 MarkdownReview_ToggleCurrent(bWantNoSync);
 	return true;
 	}
@@ -17804,7 +17869,7 @@ rtb.SetGuard(child.MarkdownReviewOldGuard);
 	int iPos = iRestorePos; if (iPos > iMax) iPos = iMax;
 	int iLen = iRestoreLen; if (iPos + iLen > iMax) iLen = iMax - iPos;
 	rtb.Select(iPos, iLen < 0 ? 0 : iLen);
-	rtb.ScrollToCaret();
+	rtb.ScrollDocumentCaret();
 	}
 	catch {}
 	}
@@ -17872,7 +17937,7 @@ MarkdownReview_Announce(JezykInterfejsu.Wybierz("Editing", "Edycja"));
 		if (child.RTB != null) {
 		child.RTB.BringToFront();
 		child.RTB.Focus();
-		child.RTB.ScrollToCaret();
+		child.RTB.ScrollDocumentCaret();
 child.MarkdownReviewView.Visible = false;
 		}
 		}
@@ -18046,7 +18111,7 @@ try {
 
 		if (child.MarkdownReviewView.SelectionStart != iViewStart || child.MarkdownReviewView.SelectionLength != iViewLength) {
 		child.MarkdownReviewView.Select(iViewStart, iViewLength);
-		child.MarkdownReviewView.ScrollToCaret();
+		Win32.SendMessage(child.MarkdownReviewView.Handle,0x00B7,0,0);
 		}
 		}
 		catch {}
@@ -19097,7 +19162,7 @@ return this.SelectionStart + this.SelectionLength;
 }
 set {
 this.Select(value, 0);
-this.ScrollToCaret();
+ScrollDocumentCaret();
 // CZEKANIE PO KAZDYM RUCHU KURSORA - USUNIETE Z DOMYSLNEGO DZIALANIA
 // (zadanie 5, 12.09.2026).
 //
@@ -19211,6 +19276,12 @@ int iRow = iLine - 1;
 int iCol = iColumn - 1;
 this.SetRowAndCol(iRow, iCol);
 } // SetLineAndColumn method
+
+// WinForms ScrollToCaret checks WindowText, copying the entire RichEdit
+// buffer. EM_SCROLLCARET needs only the current native selection.
+public void ScrollDocumentCaret() {
+if (IsHandleCreated) Win32.SendMessage(Handle,0x00B7,0,0);
+}
 
 public int FindLiteral(string text,int start,int end,bool reverse) {
 if (end < 0) end = TextLength;

@@ -28,6 +28,8 @@ Jeśli zgubisz zaznaczenie, odtworzysz je przez `Ctrl+Shift+F8`. A gdy zechcesz 
 
 Słowa możesz poszukać przez `Ctrl+F`. Jeżeli masz je już pod kursorem albo zaznaczyłeś szukany tekst, użyj `Alt+F3`. Do następnego wystąpienia przejdziesz klawiszem `F3`, do poprzedniego skrótem `Shift+F3`.
 
+A jeśli chcesz po prostu przejrzeć tekst akapit po akapicie? W czasie edycji naciśnij Ctrl+strzałka w dół albo Ctrl+strzałka w górę. EdSharp rozpoznaje akapity po pustych wierszach. Samo zawinięcie długiego wiersza na ekranie nie tworzy nowego akapitu. W podglądzie tymi skrótami steruje kontrolka Windows.
+
 [Ćwiczenie 2. Zaznaczamy dwa wiersze i szukamy powtarzającego się słowa](exercises/02-zaznaczanie-i-wyszukiwanie.md)
 
 <!-- lesson: markdown-preview -->
