@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.146 offline handbook — DRAFT of the new PL/EN menu
+# EdSharpNG 5.0.147 offline handbook — DRAFT of the new PL/EN menu
 
 > **Unpublished DRAFT.** This handbook describes the frozen target PL/EN menu model, not Michał's installed release. It does not claim that the exercises were run in the GUI or measured with live NVDA. Work in a new file or an exercise copy, never in your own document.
 
