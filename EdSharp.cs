@@ -9906,7 +9906,9 @@ SetStatus(this.statusBar.Items[0].Text + "   " + sText);
 return;
 }
 if (bReaderSpeaks) {
-SetStatus(this.statusBar.Items[0].Text + "   " + sText);
+// A multiline StatusStrip resizes RichEdit twice per jump. Flatten only
+// the status label. The reader supplement needs the original line breaks.
+SetStatus(this.statusBar.Items[0].Text + "   " + sText.Replace('\r',' ').Replace('\n',' '));
 // The reader announces its own paragraph unit, which stops at the next
 // HARD line break -- reported by Kasperczak (17.08.2026): "kontrol
 // strzalka w gore, w dol, kiedy sa akapity.  On czyta pierwszy wiersz
