@@ -95,9 +95,9 @@ public static class OpisyPolecen
         Dodaj(d, "Go to Percent Again", "Powtarza polecenie przejścia");
         Dodaj(d, "Jump to Line", "Przechodzi do numeru wiersza albo pozycji wiersz i kolumna");
         Dodaj(d, "Jump to Line Again", "Powtarza polecenie skoku");
-        Dodaj(d, "Set Bookmark", "Ustawia zakładkę w pozycji kursora");
+        Dodaj(d, "Set Bookmark", "Ustawia zakładkę. Do zamknięcia dokumentu EdSharp szuka jej po zmianach tekstu");
         Dodaj(d, "Clear Bookmark", "Usuwa zakładkę w pozycji kursora");
-        Dodaj(d, "Go to Bookmark", "Przechodzi do zakładki w bieżącym pliku");
+        Dodaj(d, "Go to Bookmark", "Przechodzi do jedynej zakładki lub otwiera listę. Strzałka w lewo czyta wiersz bez skoku");
         Dodaj(d, "Next Bookmark", "Przechodzi do następnej zakładki i odczytuje jej wiersz");
         Dodaj(d, "Prior Bookmark", "Przechodzi do poprzedniej zakładki i odczytuje jej wiersz");
         Dodaj(d, "Set Named Bookmark", "Ustawia lub nazywa zakładkę w bieżącym wierszu");

@@ -881,6 +881,74 @@ public string LastClipboardText = "";
 // Markdown review cache (shared by Markdown copy/navigation)
 	public bool MarkdownReviewMode = false;
 	public int TextRevision = 0;
+
+    // Only track bookmarks explicitly set in this open document. Keep their
+    // short fragments in memory, never in the user's INI file.
+    private sealed class BookmarkAnchor {
+        public string Fragment;
+        public int Revision, Position;
+    }
+    private Dictionary<int,BookmarkAnchor> anchors = new Dictionary<int,BookmarkAnchor>();
+
+    internal void RememberMark(int key, int position) {
+        int count = Math.Min(64,RTB.TextLength-position);
+        if (count < 4) { anchors.Remove(key); return; }
+        string fragment=RTB.GetRange(position,position+count);
+        int newline=fragment.IndexOf('\n');
+        if (newline>=4) {
+            string line=fragment.Substring(0,newline);
+            // Prefer a line that survives edits below it. Repeated labels
+            // need the longer fragment to disambiguate them.
+            string snapshot=RTB.GetRange(0,RTB.TextLength);
+            if (snapshot.IndexOf(line,StringComparison.Ordinal)==position &&
+                snapshot.IndexOf(line,position+1,StringComparison.Ordinal)<0) fragment=line;
+        }
+        anchors[key] = new BookmarkAnchor {
+            Fragment=fragment, Revision=TextRevision, Position=position
+        };
+    }
+
+    internal int MarkPosition(int key) {
+        BookmarkAnchor mark;
+        if (!anchors.TryGetValue(key,out mark)) return key <= RTB.TextLength ? key : -1;
+        if (mark.Revision == TextRevision) return mark.Position;
+        // A single transient snapshot for all displaced marks in this revision.
+        // Leave ambiguous or missing text unresolved instead of jumping to EOF.
+        string snapshot=RTB.GetRange(0,RTB.TextLength);
+        foreach (BookmarkAnchor item in anchors.Values) {
+            if (item.Revision==TextRevision) continue;
+            int pos=snapshot.IndexOf(item.Fragment,StringComparison.Ordinal);
+            if (pos>=0 && snapshot.IndexOf(item.Fragment,pos+1,StringComparison.Ordinal)>=0) pos=-1;
+            item.Position=pos;
+            item.Revision=TextRevision;
+        }
+        return mark.Position;
+    }
+
+    internal void ForgetMark(int key) { anchors.Remove(key); }
+
+    private void CommitMovedMarks(string path) {
+        if (anchors.Count==0) return;
+        if (!String.Equals(path,File,StringComparison.OrdinalIgnoreCase)) { anchors.Clear(); return; }
+        string raw=App.ReadValue("Bookmarks",path,"");
+        if (raw.Length==0) { anchors.Clear(); return; }
+        string[] fields=raw.Split('|');
+        var updated=new Dictionary<int,BookmarkAnchor>();
+        var seen=new HashSet<int>();
+        for (int i=0;i<fields.Length;i++) {
+            int key;
+            if (!Int32.TryParse(fields[i],out key) || key<0) return;
+            int pos=MarkPosition(key);
+            if (pos<0) pos=key;
+            if (!seen.Add(pos)) return;
+            if (pos!=key) fields[i]=pos.ToString();
+            if (anchors.ContainsKey(key)) updated[pos]=anchors[key];
+        }
+        string moved=String.Join("|",fields);
+        if (moved!=raw && (App.ReadValue("Bookmarks",path,"")!=raw ||
+            !App.WriteValue("Bookmarks",path,moved))) return;
+        anchors=updated;
+    }
 internal int RecoveryRevision = -1;
 internal string RecoveryPath = "";
 internal bool RecoveryFailed;
@@ -1068,8 +1136,11 @@ sText = App.ReadValue("Bookmarks", sFile, "");
 try {
 string[] a = sText.Split('|');
 sText = a[0];
-rtb.Index = Int32.Parse(sText);
-return;
+int mark;
+if (Int32.TryParse(sText,out mark) && mark>=0 && mark<=rtb.TextLength) {
+    rtb.Index = mark;
+    return;
+}
 }
 catch {}
 
@@ -1418,6 +1489,7 @@ App.Frame.AddMessage(String.Format(JezykInterfejsu.Wybierz("Opened as {0}; will 
 //else this.RTB.Text = System.IO.File.ReadAllText(sFile, System.Text.Encoding.GetEncoding(1252));
 this.RTB.Modified = false;
 this.Text = Path.GetFileName(sFile);
+anchors.Clear();
 this.File = sFile;
 RememberDiskRevision(sFile, revision, revisionHash);
 loadedAsLiteral = bLiteral;
@@ -1542,6 +1614,8 @@ this.YieldEncoding = savedEncoding;
 this.FileLineBreakKind = lineKind;
 this.RTB.Modified = false;
 this.Text = Path.GetFileName(target);
+try { CommitMovedMarks(target); }
+catch (Exception ex) { Util.LogDiagnosticException("bookmark_save",ex); }
 this.File = target;
 App.Frame.SetRecent(target);
 loadedAsLiteral = !this.IsRichTextDocument;
@@ -5587,9 +5661,18 @@ sText = App.ReadValue("Bookmarks", sFile, "");
 HomerList hl = new HomerList(sText);
 hl.KeepLike(@"\d+");
 hl.Remove("-1");
-hl.AddUniqueRange(rtb.Index.ToString());
+int storedKey = rtb.Index;
+foreach (string entry in hl) {
+    int key;
+    if (Int32.TryParse(entry,out key) && child.MarkPosition(key)==rtb.Index) { storedKey=key; break; }
+}
+if (hl.Contains(storedKey.ToString()) && child.MarkPosition(storedKey)!=rtb.Index) {
+    AddMessage(JezykInterfejsu.Wybierz("Save before setting a bookmark here.","Przed ustawieniem zakładki w tym miejscu zapisz dokument."));
+    return;
+}
+hl.AddUniqueRange(storedKey.ToString());
 sText = hl.Segments;
-App.WriteValue("Bookmarks", sFile, sText);
+if (App.WriteValue("Bookmarks", sFile, sText)) child.RememberMark(storedKey,rtb.Index);
 }
 
 if (menuItem == menuNavigateClearBookmark) {
@@ -5602,7 +5685,12 @@ return;
 sText = App.ReadValue("Bookmarks", sFile, "");
 if (sText.Length == 0) return;
 HomerList hl = new HomerList(sText);
-hl.Remove(rtb.Index.ToString());
+for (int i=hl.Count-1;i>=0;i--) {
+    int key;
+    if (Int32.TryParse(hl[i],out key) && child.MarkPosition(key)==rtb.Index) {
+        hl.RemoveAt(i); child.ForgetMark(key);
+    }
+}
 sText = hl.Segments;
 if (sText.Length == 0) App.DeleteKey("Bookmarks", sFile);
 else App.WriteValue("Bookmarks", sFile, sText);
@@ -5624,14 +5712,21 @@ AddMessage(JezykInterfejsu.Wybierz("No bookmark!", "Brak zakładki!"));
 return;
 }
 
-if (hl.Count == 1) sResult = hl[0];
+if (hl.Count == 1 && Int32.TryParse(hl[0],out iIndex) && child.MarkPosition(iIndex)>=0) sResult = hl[0];
 else {
 hl.PadLeft(hl.MaxLength(), ' ');
-hl.Sort();
+hl.Sort(delegate(string a,string b) {
+    int first,second;
+    if (!Int32.TryParse(a,out first)) first=Int32.MaxValue;
+    if (!Int32.TryParse(b,out second)) second=Int32.MaxValue;
+    return child.MarkPosition(first).CompareTo(child.MarkPosition(second));
+});
 HomerList hlLines = new HomerList();
 foreach (string sIndex in hl) {
-iIndex = Int32.Parse(sIndex);
-int iRow = rtb.GetLineFromCharIndex(Math.Min(iIndex,rtb.TextLength));
+int key;
+iIndex = Int32.TryParse(sIndex,out key) ? child.MarkPosition(key) : -1;
+if (iIndex<0) { hlLines.Add(JezykInterfejsu.Wybierz("Bookmark position unavailable","Nie można ustalić położenia zakładki")); continue; }
+int iRow = rtb.GetLineFromCharIndex(iIndex);
 sLine = rtb.NavigationLine(iRow);
 hlLines.Add(sLine);
 }
@@ -5641,7 +5736,8 @@ iIndex = rtb.Index;
 int iDefault = -1;
 for (int i = 0; i < hl.Count; i++) {
 //Dialog.Show(iIndex, Int32.Parse(hl[i]));
-if (iIndex < Int32.Parse(hl[i])) {
+int candidate;
+if (Int32.TryParse(hl[i],out candidate) && iIndex < child.MarkPosition(candidate)) {
 iDefault = i;
 break;
 }
@@ -5652,7 +5748,13 @@ sResult = Dialog.PickBookmark(JezykInterfejsu.Wybierz("Bookmarks","Zakładki"), 
 if (sResult.Length == 0) return;
 }
 
-rtb.Index = Int32.Parse(sResult);
+int chosenKey;
+int chosenPosition=Int32.TryParse(sResult,out chosenKey) ? child.MarkPosition(chosenKey) : -1;
+if (chosenPosition<0) {
+    AddMessage(JezykInterfejsu.Wybierz("Bookmark position unavailable","Nie można ustalić położenia zakładki"));
+    return;
+}
+rtb.Index = chosenPosition;
 Util.Say(rtb.RowText);
 }
 
@@ -5683,11 +5785,12 @@ foreach (string sMark in hlMarks) {
 int iMark;
 if (!Int32.TryParse(sMark.Trim(), out iMark)) continue;
 if (iMark < 0) continue;
-if (iMark > rtb.TextLength) iMark = rtb.TextLength;
+iMark = child.MarkPosition(iMark);
+if (iMark<0) continue;
 if (!listMarks.Contains(iMark)) listMarks.Add(iMark);
 }
 if (listMarks.Count == 0) {
-AddMessage(JezykInterfejsu.Wybierz("No bookmark!", "Brak zakładki!"));
+AddMessage(JezykInterfejsu.Wybierz("Bookmark position unavailable","Nie można ustalić położenia zakładki"));
 return;
 }
 listMarks.Sort();
@@ -9495,7 +9598,9 @@ if (sText.Length == 0) return;
 try {
 string[] a = sText.Split('|');
 sText = a[0];
-rtb.Index = Int32.Parse(sText);
+int mark;
+if (!Int32.TryParse(sText,out mark) || mark<0 || mark>rtb.TextLength) return;
+rtb.Index = mark;
 AddMessage(JezykInterfejsu.Polski ? String.Format("Zakładka przy procencie {0}", rtb.Percent) : "Bookmark at percent " + rtb.Percent);
 }
 catch {}
@@ -11405,9 +11510,10 @@ return result;
 
 	private static void MarkdownReview_AddNonInlineLinksFromLine(string sLine, int iLineStart, List<int> links, List<int[]> inlineLinks) {
 	if (String.IsNullOrEmpty(sLine)) return;
+    if (sLine.IndexOf(':')<0 && sLine.IndexOf('.')<0) return;
 
-	try {
-	foreach (Match m in MarkdownAutoLinkRegex.Matches(sLine)) {
+    try {
+    foreach (Match m in MarkdownAutoLinkRegex.Matches(sLine)) {
 	if (m == null || !m.Success) continue;
 	int i = iLineStart + m.Index;
 	if (MarkdownReview_IsIndexInAnyInlineLinkSpan(inlineLinks, i)) continue;
@@ -12408,6 +12514,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 				if (rtb == null) return;
 				MdiChild child = this.Child;
 				if (child == null) return;
+                int revision = child.TextRevision;
 
 				if (child.SectionHeadings == null)
                     child.SectionHeadings = GetMarkdownSectionHeadings(rtb.GetRange(0,rtb.TextLength));
@@ -12472,41 +12579,45 @@ private bool HandleFileSlotKey(Keys keyData) {
 				if (frmHost.AcceptButton != null) frmHost.AcceptButton.PerformClick();
 				};
 
-				bool bOk = dlg.runOkCancel();
-				TreeNode chosen = tv.SelectedNode;
-				int iTarget = -1;
-				if (chosen != null && chosen.Tag is int) iTarget = (int) chosen.Tag;
-				dlg.Dispose();
-
-				// Remember the place even when the user escaped: reopening the contents
-				// should land where they were reading, whether or not they jumped.
-				if (iTarget >= 0) child.DocumentNavigationLastOffset = iTarget;
-				if (!bOk || iTarget < 0) return;
-
-				if (iTarget > rtb.TextLength) iTarget = rtb.TextLength;
-				rtb.Index = iTarget;
-				// Announce exactly like the heading navigation commands do, so the two
-				// ways of reaching a heading sound identical: text, then level.
-				//
-				// ODROCZENIE (test 1.5, zgloszenie Kasperczaka 26.08.2026): mowiac od
-				// razu, tracilismy komunikat. Zamkniecie okna przenosi fokus z powrotem
-				// na pole edycji, a czytnik oglasza NOWY fokus ("pole edycji ## ...")
-				// PO tym, jak my juz powiedzielismy swoje - wiec kasowal nasza wypowiedz
-				// i uzytkownik slyszal tytul okna zamiast poziomu naglowka. BeginInvoke
-				// wypycha nasz komunikat za ogloszenie fokusu, a NVDACancelSpeech w
-				// AnnounceSectionMoveMessage ucina tamto.
-				int iLanded = GetCurrentMarkdownSectionHeadingIndex(headings, iTarget);
-				string sMessage = "";
-				if (iLanded >= 0) sMessage = GetMarkdownSectionHeadingTitle(headings[iLanded]) + JezykInterfejsu.Wybierz(", heading ", ", nagłówek ") + headings[iLanded].Level;
-				else sMessage = rtb.RowText;
-				string sDeferred = sMessage;
-				try {
-				App.Frame.BeginInvoke((MethodInvoker) delegate {
-				try {if (Child == child && rtb.Index == iTarget && Win32.GetForegroundWindow() == Handle) AnnounceSectionMoveMessage(sDeferred);} catch {}
-				});
-				}
-				catch {AnnounceSectionMoveMessage(sMessage);}
-				} // ShowDocumentNavigationTree method
+				// Read the selection before Windows destroys the tree handle.
+                int target = -1;
+                dlg.form.FormClosing += delegate {
+                    TreeNode node = tv.SelectedNode;
+                    if (node != null && node.Tag is int) target = (int)node.Tag;
+                };
+                bool accepted;
+                try { accepted = dlg.runOkCancel(); }
+                finally { dlg.Dispose(); }
+                if (IsDisposed || child.IsDisposed || Child != child) return;
+                FocusChildEditControl();
+                if (target < 0 || child.TextRevision != revision || target > rtb.TextLength) return;
+                child.DocumentNavigationLastOffset = target;
+                if (!accepted) return;
+                int index = GetCurrentMarkdownSectionHeadingIndex(headings,target);
+                if (index < 0 || headings[index].Start != target) return;
+                child.MarkdownReviewAnnounceHeading = false;
+                rtb.Select(target,0);
+                if (child.MarkdownReviewMode) {
+                    MarkdownReview_SyncViewToEdit(child);
+                    if (child.MarkdownReviewView != null)
+                        Win32.SendMessage(child.MarkdownReviewView.Handle,0x00B7,0,0);
+                } else rtb.ScrollDocumentCaret();
+                string message = GetDocumentNavigationNodeLabel(headings[index]);
+                int ticket = ++modeAnnouncement;
+                IntPtr owner = Handle;
+                BeginInvoke((MethodInvoker)delegate {
+                    if (IsDisposed || child.IsDisposed || Child != child || child.TextRevision != revision ||
+                        ticket != modeAnnouncement || rtb.Index != target || Win32.GetForegroundWindow() != owner) return;
+                    if (!App.ExtraSpeech) { AddMessage(message,true); return; }
+                    if (App.CaptureOutput) Util.StringAppend2File(message + "\r\n",App.TempFile);
+                    string old = statusBar.Items[0].Text;
+                    SetStatus(old.Length == 0 ? message : old + "   " + message);
+                    Homer.Say.SpeakTreeHeading(this,message,delegate {
+                        return System.Threading.Volatile.Read(ref modeAnnouncement) == ticket &&
+                            Win32.GetForegroundWindow() == owner;
+                    });
+                });
+                } // ShowDocumentNavigationTree method
 
 				private static int GetCurrentMarkdownSectionHeadingIndex(List<MarkdownSectionHeading> headings, int iCurrent) {
 				int low=0, high=headings.Count;
@@ -18205,7 +18316,8 @@ MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToV
 		MarkdownReview_SyncViewToEdit(child);
 		} // MarkdownReview_RenderView method
 
-		private static string MarkdownReview_RenderTextForView(string sText, List<int[]> inlineLinks, out int[] aSourceToView, out int[] aViewToSource) {
+		private static readonly char[] PreviewSyntaxChars = "#*+-[<|".ToCharArray();
+        private static string MarkdownReview_RenderTextForView(string sText, List<int[]> inlineLinks, out int[] aSourceToView, out int[] aViewToSource) {
 		aSourceToView = new int[1] {0};
 		aViewToSource = new int[1] {0};
 		if (String.IsNullOrEmpty(sText)) return "";
@@ -18238,7 +18350,19 @@ MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToV
 		bInHtmlTag = false;
 		iHtmlTagView = -1;
 		}
-		if (!bInFence && !bFenceLine && MarkdownTableSeparatorRegex.IsMatch(sLine)) {
+		// Plain runs need only a linear position map. Never bypass a tag,
+        // a fence, a list marker or a link that started on an earlier line.
+        while (inlineLinkSpan!=null && inlineLinkSpan[1]<=iPos) {
+            iInlineLink++;
+            inlineLinkSpan=iInlineLink<inlineLinks.Count ? inlineLinks[iInlineLink] : null;
+        }
+        if (!bInHtmlTag && !bInFence && !bFenceLine &&
+            (inlineLinkSpan==null || inlineLinkSpan[0]>=iLineTextEnd) &&
+            sLine.IndexOfAny(PreviewSyntaxChars)<0) {
+            for (int j=iPos;j<iLineTextEnd;j++) aMap[j]=iView++;
+            sb.Append(sLine);
+        }
+        else if (!bInFence && !bFenceLine && sLine.IndexOf('|') >= 0 && MarkdownTableSeparatorRegex.IsMatch(sLine)) {
 		// Hide table separator row.
 		for (int i = iPos; i < iLineTextEnd; i++) aMap[i] = iView;
 		}
@@ -18284,7 +18408,7 @@ MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToV
 		}
 
 		List<Match> aAuto = null;
-		if (!bInFence && !bFenceLine) {
+        if (!bInFence && !bFenceLine && sLine.IndexOf('<') >= 0) {
 		try {
 		aAuto = new List<Match>();
 		foreach (Match m in MarkdownAutoLinkRegex.Matches(sLine)) if (m != null && m.Success) aAuto.Add(m);
@@ -18298,7 +18422,7 @@ MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToV
 		// W bloku kodu nie ruszamy nic - tam [^1] to zwykly tekst przykladu,
 		// dokladnie tak samo jak przy wstawianiu (bramka z iteracji 2).
 		List<Match> aFootnote = null;
-		if (!bInFence && !bFenceLine) {
+        if (!bInFence && !bFenceLine && sLine.IndexOf("[^",StringComparison.Ordinal) >= 0) {
 		try {
 		aFootnote = new List<Match>();
 		foreach (Match m in MarkdownFootnoteRefRegex.Matches(sLine)) if (m != null && m.Success) aFootnote.Add(m);
@@ -20440,6 +20564,8 @@ int iCharAt;
 if (!Int32.TryParse(lVal[iSel].Trim(), out iCharAt)) return;
 HomerRichTextBox rtbHere = (App.Frame.Child == null) ? null : App.Frame.Child.RTB;
 if (rtbHere == null) return;
+iCharAt = App.Frame.Child.MarkPosition(iCharAt);
+if (iCharAt<0) { Say.sayForced(JezykInterfejsu.Wybierz("Bookmark position unavailable","Nie można ustalić położenia zakładki")); return; }
 int iRowHere = rtbHere.GetLineFromCharIndex(iCharAt);
 string sRowHere = rtbHere.NavigationLine(iRowHere);
 // "Empty line" tym samym slowem co lista zakladek nazwanych nizej - dwa
@@ -20460,6 +20586,8 @@ if (sFile.Length > 0) {
 string sStored = App.ReadValue("Bookmarks", sFile, "");
 HomerList hl = new HomerList(sStored);
 hl.Remove(lVal[i].Trim());
+int removedKey;
+if (App.Frame.Child!=null && App.Frame.Child.File==sFile && Int32.TryParse(lVal[i],out removedKey)) App.Frame.Child.ForgetMark(removedKey);
 if (hl.Segments.Length == 0) App.DeleteKey("Bookmarks", sFile);
 else App.WriteValue("Bookmarks", sFile, hl.Segments);
 }
@@ -22615,7 +22743,7 @@ string sInix;
 if (Util.Equiv(sFile, App.IniFile) && Inix.tryGet(sSection, sKey, out sInix)) return sInix;
 sFile = RedirectFile(sFile, sSection);
 // An opening rule list can contain dozens of extensions. Avoid silent truncation.
-int capacity = String.Equals(sSection, Ustawienia.SekcjaZnacznikow, StringComparison.OrdinalIgnoreCase)
+int capacity = String.Equals(sSection, "Bookmarks", StringComparison.OrdinalIgnoreCase) || String.Equals(sSection, Ustawienia.SekcjaZnacznikow, StringComparison.OrdinalIgnoreCase)
     || (String.Equals(sSection, "Options", StringComparison.OrdinalIgnoreCase)
     && String.Equals(sKey, Ustawienia.KluczRegul, StringComparison.OrdinalIgnoreCase)) ? 32768 : 260;
 StringBuilder sb = new StringBuilder(capacity);

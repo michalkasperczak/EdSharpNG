@@ -90,9 +90,9 @@ Go to Percent Again, Alt+G, Repeat Go command
 Jump to Line, Control+J, Jump to line number or to line, column position
 Jump to Line Again, Alt+J, Repeat Jump command
 
-Set Bookmark, Control+B, Set bookmark at cursor position
+Set Bookmark, Control+B, Set a bookmark here. After edits EdSharp looks for matching text until you close the document
 Clear Bookmark, (no key assigned), Clear bookmark at cursor position; Delete on the bookmark list does the same (menu only, no shortcut)
-Go to Bookmark, Alt+B, Go to bookmark in current file
+Go to Bookmark, Alt+B, Go to a single bookmark or choose from a list. Left reads the line without moving
 Next Bookmark, Shift+PageDown, Go to next bookmark and read its line
 Prior Bookmark, Shift+PageUp, Go to prior bookmark and read its line
 Set Named Bookmark, Control+Shift+B, Set a bookmark with a name of your own at the cursor line, offering the word under the cursor as the name, or rename the one that is already there; an empty name removes it

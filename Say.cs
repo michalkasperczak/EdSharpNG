@@ -144,6 +144,37 @@ public static class Say
         sayForced(sText);
     }
 
+    // When the F6 dialog closes, NVDA may still be querying its owner
+    // through MSAA. Never wait for an NVDA RPC on that window's thread.
+    // JAWS COM and the non-NVDA fallback stay on the original UI thread.
+    internal static void SpeakTreeHeading(Form owner, string text, Func<bool> current)
+    {
+        if (isJawsRunning() && jawsSay(text)) { sLastPath = "JAWS COM"; return; }
+        QueueTreeHeading(owner, text, current, nvdaController_testIfRunning, nvdaController_speakText);
+    }
+
+    private static void QueueTreeHeading(Form owner, string text, Func<bool> current,
+        Func<int> probe, Func<string,int> speak)
+    {
+        System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state) {
+            if (!current()) return;
+            try {
+                if (probe() == 0 && current() && speak(text) == 0) {
+                    sLastPath = "NVDA controller client";
+                    return;
+                }
+            } catch (Exception) { }
+            if (!current()) return;
+            try {
+                owner.BeginInvoke((MethodInvoker)delegate {
+                    if (owner.IsDisposed || !current()) return;
+                    sayViaUia(text);
+                    if (bUseSapiAsBackup && !isAnyScreenReaderActive()) sapiSay(text);
+                });
+            } catch (InvalidOperationException) { }
+        });
+    }
+
     // sayForced: bypass the Extra-Speech gate. Used for two
     // narrow purposes: the Toggle-Extra-Speech command's own
     // confirmation (so the user hears "extra speech off" when
