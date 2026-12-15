@@ -43,7 +43,7 @@ string txt="# Test\n\nAla i żółw 🐢\n\n[Link](https://example.org)\n";
 File.WriteAllText(path,txt,new UTF8Encoding(true));
 child.LoadTextOrRtfFile(path,true);
 Check(r.Text==txt && r.TextLength==txt.Length,"load Unicode");
-string damaged=Path.Combine(dir,"NUL.txt");
+string damaged=Path.Combine(dir,"embedded-NUL.txt");
 File.WriteAllText(damaged,"abc\0END",new UTF8Encoding(true));
 Check(!child.LoadTextOrRtfFile(damaged,true) && child.File==path && r.Text==txt && File.ReadAllText(damaged)=="abc\0END","NUL rejected without replacing editor or file");
 r.Modified=true;
