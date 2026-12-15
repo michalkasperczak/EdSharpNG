@@ -157,8 +157,8 @@ public static class OpisyPolecen
         Dodaj(d, "Prior Chunk", "Przechodzi do poprzedniego fragmentu i odczytuje go");
         Dodaj(d, "Next Sentence", "Przechodzi do następnego zdania i odczytuje je");
         Dodaj(d, "Prior Sentence", "Przechodzi do poprzedniego zdania i odczytuje je");
-        Dodaj(d, "Next Paragraph", "Przechodzi do następnego akapitu i odczytuje go");
-        Dodaj(d, "Prior Paragraph", "Przechodzi do poprzedniego akapitu i odczytuje go");
+        Dodaj(d, "Next Paragraph", "Przechodzi do następnego akapitu w edycji, a w podglądzie omija puste wiersze");
+        Dodaj(d, "Prior Paragraph", "Przechodzi do poprzedniego akapitu w edycji, a w podglądzie omija puste wiersze");
         Dodaj(d, "Delete Right", "Usuwa tekst od kursora do końca wiersza");
         Dodaj(d, "Delete Left", "Usuwa tekst od kursora do początku wiersza");
         Dodaj(d, "Delete Down", "Usuwa tekst od kursora do końca pliku");
@@ -172,13 +172,13 @@ public static class OpisyPolecen
         Dodaj(d, "Prior Section", "Przechodzi do poprzedniego nagłówka Markdown dowolnego poziomu");
         Dodaj(d, "Next Section at Same Level", "Przechodzi do następnego nagłówka Markdown na tym samym poziomie");
         Dodaj(d, "Prior Section at Same Level", "Przechodzi do poprzedniego nagłówka Markdown na tym samym poziomie");
-        Dodaj(d, "Document Navigation", "Otwiera drzewo nagłówków dokumentu i przechodzi do wybranego");
+        Dodaj(d, "Document Navigation", "Otwiera drzewo nagłówków. Enter przechodzi do nagłówka, Escape zamyka drzewo bez skoku");
         Dodaj(d, "Go to Contents", "Przechodzi między spisem treści a rozdziałem");
         Dodaj(d, "Next Emphasis", "Przechodzi do następnego tekstu pogrubionego lub pochylonego i odczytuje go");
         Dodaj(d, "Prior Emphasis", "Przechodzi do poprzedniego tekstu pogrubionego lub pochylonego i odczytuje go");
         Dodaj(d, "Next List", "Przechodzi do początku następnej listy i odczytuje pierwszy element");
         Dodaj(d, "Prior List", "Przechodzi do początku poprzedniej listy i odczytuje pierwszy element");
-        Dodaj(d, "Link List", "Pokazuje listę łączy w dokumencie i przechodzi do wybranego");
+        Dodaj(d, "Link List", "W edycji otwiera listę łączy. W podglądzie użyj F7 lub K i Shift+K");
         Dodaj(d, "Next Link", "Przechodzi do następnego łącza w dokumencie i odczytuje jego tekst, adres i rodzaj");
         Dodaj(d, "Prior Link", "Przechodzi do poprzedniego łącza w dokumencie i odczytuje jego tekst, adres i rodzaj");
         Dodaj(d, "Section Break", "Rozpoczyna nową sekcję przez wstawienie nagłówka Markdown");

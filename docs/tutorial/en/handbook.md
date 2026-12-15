@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.144 offline handbook — DRAFT of the new PL/EN menu
+# EdSharpNG 5.0.145 offline handbook — DRAFT of the new PL/EN menu
 
 > **Unpublished DRAFT.** This handbook describes the frozen target PL/EN menu model, not Michał's installed release. It does not claim that the exercises were run in the GUI or measured with live NVDA. Work in a new file or an exercise copy, never in your own document.
 
@@ -38,7 +38,7 @@ Exercise: [02 — selection and search](exercises/02-selection-and-search.md).
 **Goal.** Write a heading, list, and link, then check preview.
 
 1. In an `.md` file type `# Meeting`, a blank line, and `- coffee`.
-2. Use `Escape` for the text Markdown preview; a second `Escape` returns to editing.
+2. Use `Escape` for the text Markdown preview; a second `Escape` returns to editing. Ctrl+Down and Ctrl+Up skip empty lines in preview. In the editor, blank lines separate paragraphs. Use the arrow keys alone to check the spacing. Press F6 for the heading tree. Enter jumps to a heading. Escape closes the tree and remembers your choice until the text changes. Ctrl+Page Down and Ctrl+Page Up visit headings. Add Shift for the same level. Shift+F6 moves between a contents entry and its chapter. Ctrl+B sets a bookmark. Use Shift+Page Down or Shift+Page Up to move between bookmarks, or Alt+B to list them. Ctrl+Shift+B names a bookmark and Alt+Shift+B lists named bookmarks. In editing mode Ctrl+F6 lists links. Type the first letters or use Ctrl+J to find part of a name. F3 and Shift+F3 repeat the search in either direction. In preview use F7 for elements, or H for headings, K for links, L for lists, I for items and T for tables. Add Shift to move backwards.
 3. After saving, use `F5` or target-menu **View > Preview Markdown in Web Browser**.
 
 **Expected result.** `Escape` opens a text `MarkdownReviewTextBox`, not a WebView. `F5` opens the saved document in the default browser. **View** also starts with **Word Wrap** and **Unwrap**.

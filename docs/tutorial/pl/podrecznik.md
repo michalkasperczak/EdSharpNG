@@ -1,4 +1,4 @@
-# EdSharpNG 5.0.144 – podręcznik do pracy z tekstem
+# EdSharpNG 5.0.145 – podręcznik do pracy z tekstem
 
 Załóżmy, że po spotkaniu mamy do napisania krótką notatkę. Na razie przyda się kilka zdań, za chwilę dojdzie lista spraw do załatwienia, a na końcu podpis, który wpisujemy po raz kolejny. Przy tej okazji poznamy kilka możliwości EdSharpa.
 
@@ -28,7 +28,15 @@ Jeśli zgubisz zaznaczenie, odtworzysz je przez `Ctrl+Shift+F8`. A gdy zechcesz 
 
 Słowa możesz poszukać przez `Ctrl+F`. Jeżeli masz je już pod kursorem albo zaznaczyłeś szukany tekst, użyj `Alt+F3`. Do następnego wystąpienia przejdziesz klawiszem `F3`, do poprzedniego skrótem `Shift+F3`.
 
-A jeśli chcesz po prostu przejrzeć tekst akapit po akapicie? W czasie edycji naciśnij Ctrl+strzałka w dół albo Ctrl+strzałka w górę. EdSharp rozpoznaje akapity po pustych wierszach. Samo zawinięcie długiego wiersza na ekranie nie tworzy nowego akapitu. W podglądzie tymi skrótami steruje kontrolka Windows.
+A jeśli chcesz po prostu przejrzeć tekst akapit po akapicie? W czasie edycji naciśnij Ctrl+strzałka w dół albo Ctrl+strzałka w górę. EdSharp rozpoznaje akapity po pustych wierszach. Samo zawinięcie długiego wiersza na ekranie nie tworzy nowego akapitu. Wciśnij Escape i spróbuj jeszcze raz. W podglądzie Ctrl ze strzałką w dół od razu przeniesie Cię do kolejnego wiersza z tekstem, choćby po drodze były trzy puste wiersze. W górę działa to tak samo. Chcesz sprawdzić, ile odstępu zostawiłeś? Przejdź po wierszach samymi strzałkami. W pliku nic się nie zmienia.
+
+Szukasz konkretnego rozdziału? Naciśnij F6. Strzałkami przejrzyj drzewo nagłówków. Enter przeniesie Cię do wybranego miejsca. Escape zamknie drzewo bez skoku, a kiedy znów je otworzysz, zastaniesz zaznaczenie tam, gdzie je zostawiłeś, o ile tekst się nie zmienił.
+
+Ctrl+Page Down i Ctrl+Page Up prowadzą po wszystkich nagłówkach. Przytrzymaj jeszcze Shift, żeby pominąć podrozdziały i zostać na tym samym poziomie. Jeśli masz już spis treści, Shift+F6 przeniesie Cię z jego pozycji do rozdziału i z powrotem.
+
+Do miejsca, do którego chcesz wrócić, dodaj zakładkę przez Ctrl+B. Potem wystarczą Shift+Page Down i Shift+Page Up. Alt+B otwiera listę zakładek. Jeśli wolisz nadać zakładce nazwę, użyj Ctrl+Shift+B. Nazwane zakładki znajdziesz pod Alt+Shift+B.
+
+W edycji Ctrl+F6 otwiera listę łączy. Znasz początek nazwy? Wpisz kilka liter. Pamiętasz tylko słowo ze środka? Naciśnij Ctrl+J, wpisz je i zatwierdź Enterem. F3 znajdzie kolejne wystąpienie na liście, a Shift+F3 poprzednie. W podglądzie naciśnij F7. Jeśli w dokumencie jest kilka rodzajów elementów, najpierw wybierz rodzaj, na przykład Łącza. Możesz też od razu użyć liter. H prowadzi po nagłówkach, K po łączach, L po listach, I po ich elementach, a T po tabelach. Z Shiftem wracasz. W podglądzie odłączonym po Escape wrócisz do miejsca, w którym przerwałeś pisanie.
 
 [Ćwiczenie 2. Zaznaczamy dwa wiersze i szukamy powtarzającego się słowa](exercises/02-zaznaczanie-i-wyszukiwanie.md)
 

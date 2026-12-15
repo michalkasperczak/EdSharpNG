@@ -2,6 +2,8 @@
 
 A continuation of the EdSharp text editor, maintained by Michal Kasperczak.
 
+In Markdown files, press Escape to switch between editing and preview. Ctrl+Up and Ctrl+Down move between paragraphs in the editor and skip blank lines in preview.
+
 EdSharpNG builds on **EdSharp by Jamal Mazrui**, whose work this editor
 comes from and to whom it owes its design, its screen reader support and
 most of its code. EdSharpNG is an independent continuation: it is not

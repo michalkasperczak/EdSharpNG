@@ -72,7 +72,7 @@ public static int Main(string[] args) {
 		"HandleFileSlotKey", "HandleSpellingWordMenuKey", "HandleWindowNumberKey",
 		"HandleCloseWindowKey", "HandleMdiWindowCycleKey", "HandleSectionMoveKey",
 		"HandleRedoAliasKey", "HandleMarkdownReviewKey",
-		"ShouldLetMarkdownReviewViewHandleNativeNavigation", "HandleEditorFormattingKey"};
+		"HandleEditorFormattingKey"};
 	foreach (string sNazwa in aOgniwa) {
 		MethodInfo mi = tFrame.GetMethod(sNazwa,
 			BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);

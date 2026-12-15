@@ -5,6 +5,9 @@
 <title>EdSharpNG: spelling errors</title>
 </head>
 <body>
+<section lang="pl"><h2>Pisownia w EdSharpie</h2>
+<p>Wpisz „To jest przykładd błędu”. Przejdź do poprzedniego wiersza, a potem wróć strzałką w dół. Porównaj to z przejściem do słowa „przykładd” przez Ctrl ze strzałką w prawo. Zależnie od ustawień NVDA możesz usłyszeć sygnał, komunikat o błędzie albo jedno i drugie.</p>
+<p>Jeżeli dla języka wskazanego przez edytor nie ma słownika Windows, dodatek próbuje języka NVDA. Nie zmienia ustawień czytnika. NVDA 2026.3.1 przy przechodzeniu po akapitach wyłącza komunikaty o pisowni. Do sprawdzenia tekstu użyj zwykłych strzałek w górę i w dół albo przechodź po słowach.</p></section>
 <h1>EdSharpNG: spelling errors</h1>
 
 <p>This NVDA add-on announces spelling mistakes while you read and edit a
@@ -17,6 +20,18 @@ of its own.</p>
 <p>As the cursor moves through the editor, a misspelled word is reported the way
 NVDA reports one in Microsoft Word: you hear that the word is misspelled as you
 reach it, instead of having to run a separate spell-check pass to find out.</p>
+
+<h2>Polski: pisownia i synonimy</h2>
+
+<p>Dodatek zachowuje obsługę błędów pisowni w edytorze przez systemowy moduł
+sprawdzania pisowni Windows. Dodatkowo współpracuje wyłącznie z oznaczonymi przez
+EdSharpNG oknami synonimów: przy wejściu do szczegółów czyta samą definicję,
+przy pierwszym wejściu do odmian tytuł <q>Odmiany</q> i zaznaczony pierwszy
+wiersz, a po powrocie do listy synonimów tylko nadal zaznaczony wiersz.</p>
+
+<p>Nie zmienia zwykłej nawigacji strzałkami ani Tabem, pomocy F1, komunikatów
+błędów i okien bez tych oznaczeń. Tekst definicji pozostaje natywną kontrolką,
+więc można go dalej zaznaczać, kopiować i czytać kursorem NVDA.</p>
 
 <h2>Requirements</h2>
 

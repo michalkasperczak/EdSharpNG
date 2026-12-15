@@ -1557,8 +1557,8 @@ public class LbcDialog : IDisposable
         // would complicate event routing; a vanilla Form is fine.
         using (Form prompt = new LbcForm())
         {
-            prompt.Text = "Find in list";
-            prompt.AccessibleName = "Find in list";
+            prompt.Text = JezykInterfejsu.Wybierz("Find in list", "Znajdź na liście");
+            prompt.AccessibleName = prompt.Text;
             prompt.FormBorderStyle = FormBorderStyle.FixedDialog;
             prompt.StartPosition = FormStartPosition.CenterParent;
             prompt.MinimizeBox = false;
@@ -1574,13 +1574,13 @@ public class LbcDialog : IDisposable
             tb.SelectAll();
             tb.Location = new Point(12, 36);
             tb.Size = new Size(376, 20);
-            tb.AccessibleName = "Find substring";
+            tb.AccessibleName = sPrompt.TrimEnd(':');
             Button btnOk = new Button();
             btnOk.Text = "&OK";
             btnOk.DialogResult = DialogResult.OK;
             btnOk.Location = new Point(232, 70);
             Button btnCancel = new Button();
-            btnCancel.Text = "&Cancel";
+            btnCancel.Text = JezykInterfejsu.Wybierz("&Cancel", "&Anuluj");
             btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.Location = new Point(313, 70);
             prompt.Controls.Add(lbl);
@@ -1629,14 +1629,14 @@ public class LbcDialog : IDisposable
         if (n == 0 || string.IsNullOrEmpty(sNeedle)) return -1;
         if (iFrom < 0) iFrom = 0;
         if (iFrom >= n) iFrom = n - 1;
-        string sLowerNeedle = sNeedle.ToLowerInvariant();
+
         for (int i = 0; i < n; i++)
         {
             int j = bForward
                 ? (iFrom + i) % n
                 : ((iFrom - i) % n + n) % n;
-            string sItem = (lb.Items[j] ?? "").ToString().ToLowerInvariant();
-            if (sItem.Contains(sLowerNeedle)) return j;
+            string sItem = (lb.Items[j] ?? "").ToString();
+            if (sItem.IndexOf(sNeedle, StringComparison.OrdinalIgnoreCase) >= 0) return j;
         }
         return -1;
     }

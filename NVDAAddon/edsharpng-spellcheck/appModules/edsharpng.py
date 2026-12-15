@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+import ctypes
+from ctypes import wintypes
 import locale
 from typing import List, Optional, Tuple
 
@@ -14,6 +16,11 @@ import config
 import controlTypes
 from logHandler import log
 import textInfos
+
+try:
+	import ui
+except Exception:
+	ui = None
 
 try:
 	import languageHandler
@@ -133,6 +140,26 @@ def _normalizeLanguageTag(languageTag: Optional[str]) -> Optional[str]:
 	return tag.replace("_", "-")
 
 
+def _pythonRanges(text, ranges):
+	"""Convert sorted Windows UTF-16 ranges to TextInfo string indices."""
+	if not ranges or not any(ord(ch) > 0xffff for ch in text):
+		return ranges
+	offset = index = 0
+	converted = []
+	for start, length in ranges:
+		end = start + length
+		while index < len(text) and offset < start:
+			offset += 2 if ord(text[index]) > 0xffff else 1
+			index += 1
+		first = index
+		while index < len(text) and offset < end:
+			offset += 2 if ord(text[index]) > 0xffff else 1
+			index += 1
+		if index > first:
+			converted.append((first, index-first))
+	return converted
+
+
 def _injectInvalidSpelling(
 	items: textInfos.TextInfo.TextWithFieldsT,
 	spellingRanges: List[Tuple[int, int]],
@@ -213,6 +240,7 @@ if _COMTYPES_OK:
 			self._factory: Optional[ISpellCheckerFactory] = None
 			self._factoryFailed = False
 			self._spellCheckers = {}
+			self._unsupported = set()
 			self._cache: "OrderedDict[Tuple[str, str], List[Tuple[int, int]]]" = OrderedDict()
 
 		def _getFactory(self) -> Optional[ISpellCheckerFactory]:
@@ -250,9 +278,23 @@ if _COMTYPES_OK:
 				if defaultLang and defaultLang.lower().startswith(lang.lower() + "-"):
 					langCandidates.append(defaultLang)
 
-			for candidate in langCandidates:
+			# A WinForms language run can refer to an unavailable Windows
+			# dictionary. Try the reader language only after native choices.
+			default = _guessDefaultLanguageTag()
+			if default:
+				langCandidates.extend([default, default.split("-", 1)[0]])
+			for candidate in dict.fromkeys(langCandidates):
+				if candidate in self._spellCheckers:
+					return self._spellCheckers[candidate]
+				if candidate in self._unsupported:
+					continue
 				try:
+					if not factory.IsSupported(candidate):
+						self._unsupported.add(candidate)
+						continue
 					checker = factory.CreateSpellChecker(candidate)
+					if not checker:
+						continue
 					self._spellCheckers[candidate] = checker
 					return checker
 				except Exception:
@@ -318,6 +360,7 @@ if _COMTYPES_OK:
 
 			result: List[Tuple[int, int]] = [(s, e - s) for s, e in merged if e > s]
 
+			result = _pythonRanges(text, result)
 			self._cache[cacheKey] = result
 			self._cache.move_to_end(cacheKey)
 			while len(self._cache) > self._CACHE_SIZE:
@@ -337,22 +380,36 @@ class _EdSharpTextInfoMixin:
 			return items
 		if not formatConfig:
 			formatConfig = config.conf["documentFormatting"]
-		if not (formatConfig.get("reportSpellingErrors2") or formatConfig.get("reportSpellingErrors")):
+		if not formatConfig.get("reportSpellingErrors2", formatConfig.get("reportSpellingErrors", False)):
 			return items
 		if not _COMTYPES_OK:
 			return items
 
-		# Infer language from the first format change, if present.
 		lang = None
-		for item in items:
-			if isinstance(item, textInfos.FieldCommand) and item.command == "formatChange":
-				lang = item.field.get("language")
-				if lang:
-					break
-
 		try:
-			text = "".join(t for t in items if isinstance(t, str))
-			ranges = _spellEngine.check(text, lang)
+			# Check each language run separately. A paragraph marker or a
+			# leading format change may have a different language from the text.
+			ranges = []
+			position = 0
+			run = []
+			runLang = None
+			length = 0
+			for item in items:
+				if isinstance(item, textInfos.FieldCommand) and item.command == "formatChange":
+					lang = (item.field or {}).get("language") or lang
+				elif isinstance(item, str) and item:
+					length += len(item)
+					if length > _spellEngine._MAX_TEXT:
+						return items
+					if run and lang != runLang:
+						part = "".join(run)
+						ranges.extend((position+i, n) for i, n in _spellEngine.check(part, runLang))
+						position += len(part)
+						run = []
+					runLang = lang
+					run.append(item)
+			if run:
+				ranges.extend((position+i, n) for i, n in _spellEngine.check("".join(run), runLang))
 			if not ranges:
 				return items
 			global _injectionLogged
@@ -370,9 +427,239 @@ _injectionLogged = False
 _fallbackLogged = 0
 
 
+_SYNONYM_PROPERTY = "EdSharpNG.SynonymView"
+_SYNONYM_DETAILS_TEXT = 1
+_SYNONYM_FORMS_LIST = 2
+_SYNONYM_MAIN_LIST = 3
+_SYNONYM_DETAILS_FORM = 11
+_SYNONYM_FORMS_FORM = 12
+_SYNONYM_MAIN_FORM = 13
+
+try:
+	_GetPropW = ctypes.WinDLL("user32", use_last_error=True).GetPropW
+	_GetPropW.argtypes = (wintypes.HWND, wintypes.LPCWSTR)
+	_GetPropW.restype = wintypes.HANDLE
+except Exception:
+	_GetPropW = None
+
+
+def _windowTag(obj, appModule) -> int:
+	"""Return only the explicit synonym-view tag for this app's process."""
+	try:
+		if getattr(obj, "appModule", appModule) is not appModule:
+			return 0
+		appProcessID = getattr(appModule, "processID", None)
+		objectProcessID = getattr(obj, "processID", None)
+		if appProcessID is not None and objectProcessID is not None and appProcessID != objectProcessID:
+			return 0
+		hwnd = int(getattr(obj, "windowHandle", 0) or 0)
+		if not hwnd or _GetPropW is None:
+			return 0
+		value = _GetPropW(wintypes.HWND(hwnd), _SYNONYM_PROPERTY)
+		if hasattr(value, "value"):
+			value = value.value
+		return int(value or 0)
+	except Exception:
+		return 0
+
+
+def _hasRole(obj, roleName: str) -> bool:
+	try:
+		return getattr(obj, "role", None) == getattr(controlTypes.Role, roleName)
+	except Exception:
+		return False
+
+
+def _taggedAncestor(obj, appModule, expectedTag):
+	"""Find a directly tagged accessible ancestor without using names or titles."""
+	expectedTags = (expectedTag,) if isinstance(expectedTag, int) else expectedTag
+	seen = set()
+	current = obj
+	while current is not None and len(seen) < 24 and id(current) not in seen:
+		seen.add(id(current))
+		if _windowTag(current, appModule) in expectedTags:
+			return current
+		try:
+			current = getattr(current, "parent", None)
+		except Exception:
+			return None
+	return None
+
+
+def _selectedListText(obj) -> Optional[str]:
+	try:
+		if _hasRole(obj, "LISTITEM"):
+			return getattr(obj, "name", None) or getattr(obj, "value", None)
+		if not _hasRole(obj, "LIST"):
+			return None
+		for child in getattr(obj, "children", ()) or ():
+			if _hasRole(child, "LISTITEM") and getattr(controlTypes.State, "SELECTED") in (getattr(child, "states", ()) or ()):
+				return getattr(child, "name", None) or getattr(child, "value", None)
+	except Exception:
+		return None
+	return None
+
+
+class _EdSharpSynonymOverlay:
+	"""Report compact text only for WinForms controls explicitly tagged by EdSharpNG."""
+
+	def reportFocus(self):
+		appModule = getattr(self, "appModule", None)
+		tag = appModule._windowTag(self) if appModule is not None else 0
+		# WinForms briefly focuses the form itself before its initial control.
+		# Keep normal braille/vision handling, silencing only this report.
+		if tag in (_SYNONYM_DETAILS_FORM, _SYNONYM_FORMS_FORM):
+			return
+		if tag == _SYNONYM_MAIN_FORM and appModule is not None and appModule._returnPending:
+			return
+		if tag in (_SYNONYM_MAIN_LIST, _SYNONYM_FORMS_LIST) and appModule is not None and appModule._duplicateCompactFocus:
+			return
+		if tag == _SYNONYM_DETAILS_TEXT:
+			try:
+				text = self.makeTextInfo(textInfos.POSITION_ALL).text
+			except Exception:
+				text = None
+			if not text:
+				text = getattr(self, "value", "")
+			if text and ui is not None:
+				ui.message(text)
+				return
+		elif tag == _SYNONYM_FORMS_LIST and appModule._consumeInitialFormsFocus(self):
+			form = _taggedAncestor(self, appModule, _SYNONYM_FORMS_FORM)
+			title = getattr(form, "name", None) or "Odmiany"
+			row = _selectedListText(self)
+			if ui is not None:
+				ui.message("\n".join(part for part in (title, row) if part))
+				return
+		elif tag == _SYNONYM_MAIN_LIST and appModule._consumeReturningMainFocus(self):
+			row = _selectedListText(self)
+			if row and ui is not None:
+				ui.message(row)
+				return
+		return super().reportFocus()
+
+
 class AppModule(appModuleHandler.AppModule):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._initialFormsFormHandle = None
+		self._returnPending = False
+		self._returningMainHandle = None
+		self._lastCompactFocusKey = None
+		self._duplicateCompactFocus = False
+
+	def _windowTag(self, obj) -> int:
+		return _windowTag(obj, self)
+
+	def _compactFocusKey(self, obj):
+		row = _selectedListText(obj)
+		hwnd = int(getattr(obj, "windowHandle", 0) or 0)
+		return (hwnd, row) if hwnd and row else None
+
+	def _consumeInitialFormsFocus(self, obj) -> bool:
+		try:
+			form = _taggedAncestor(obj, self, _SYNONYM_FORMS_FORM)
+			formHandle = int(getattr(form, "windowHandle", 0) or 0)
+			if self._initialFormsFormHandle and (not formHandle or formHandle == self._initialFormsFormHandle):
+				self._initialFormsFormHandle = None
+				self._lastCompactFocusKey = self._compactFocusKey(obj)
+				return True
+		except Exception:
+			pass
+		return False
+
+	def _consumeReturningMainFocus(self, obj) -> bool:
+		try:
+			hwnd = int(getattr(obj, "windowHandle", 0) or 0)
+			if hwnd and hwnd == self._returningMainHandle:
+				self._returnPending = False
+				self._returningMainHandle = None
+				self._lastCompactFocusKey = self._compactFocusKey(obj)
+				return True
+		except Exception:
+			pass
+		return False
+
+	def _resetSynonymReturn(self):
+		self._returnPending = False
+		self._returningMainHandle = None
+		self._initialFormsFormHandle = None
+		self._lastCompactFocusKey = None
+		self._duplicateCompactFocus = False
+
+	def event_gainFocus(self, obj, nextHandler):
+		self._duplicateCompactFocus = False
+		try:
+			tag = self._windowTag(obj)
+			key = self._compactFocusKey(obj) if tag in (_SYNONYM_MAIN_LIST, _SYNONYM_FORMS_LIST) else None
+			if key is not None and key == self._lastCompactFocusKey:
+				# WinForms emits two gainFocus events for the same returned row.
+				# Deduplicate only this event chain, never a manual focus report.
+				self._duplicateCompactFocus = True
+			else:
+				self._lastCompactFocusKey = None
+			if tag in (_SYNONYM_DETAILS_TEXT, _SYNONYM_FORMS_LIST):
+				self._returnPending = True
+			elif tag == _SYNONYM_MAIN_LIST and self._returnPending:
+				self._returningMainHandle = int(getattr(obj, "windowHandle", 0) or 0)
+		except Exception:
+			pass
+		try:
+			nextHandler()
+		finally:
+			self._duplicateCompactFocus = False
+
+	def event_appModule_loseFocus(self):
+		# A later Alt+Tab return is a fresh focus event, not a duplicate of
+		# the compact report issued before leaving this application.
+		self._lastCompactFocusKey = None
+		self._duplicateCompactFocus = False
+
+	def event_focusEntered(self, obj, nextHandler):
+		try:
+			tag = self._windowTag(obj)
+			if tag == _SYNONYM_FORMS_FORM:
+				self._initialFormsFormHandle = int(getattr(obj, "windowHandle", 0) or 0)
+				return
+			if tag == _SYNONYM_DETAILS_FORM:
+				return
+			if tag == _SYNONYM_FORMS_LIST and self._initialFormsFormHandle:
+				return
+			if tag in (_SYNONYM_MAIN_FORM, _SYNONYM_MAIN_LIST) and self._returnPending:
+				return
+			# Anonymous WinForms layout HWNDs are not a new dialog context.
+			if not tag and (self._returnPending or self._initialFormsFormHandle or self._returningMainHandle) and _taggedAncestor(obj, self, (
+				_SYNONYM_MAIN_FORM, _SYNONYM_DETAILS_FORM, _SYNONYM_FORMS_FORM,
+			)) is None:
+				self._resetSynonymReturn()
+		except Exception:
+			pass
+		nextHandler()
+
+	def event_foreground(self, obj, nextHandler):
+		try:
+			tag = self._windowTag(obj)
+			if tag == _SYNONYM_FORMS_FORM:
+				self._initialFormsFormHandle = int(getattr(obj, "windowHandle", 0) or 0)
+				return
+			if tag == _SYNONYM_DETAILS_FORM:
+				return
+			if tag == _SYNONYM_MAIN_FORM and self._returnPending:
+				return
+			if not tag:
+				self._resetSynonymReturn()
+		except Exception:
+			pass
+		nextHandler()
+
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
 		try:
+			tag = self._windowTag(obj)
+			if tag in (_SYNONYM_DETAILS_TEXT, _SYNONYM_DETAILS_FORM, _SYNONYM_FORMS_FORM, _SYNONYM_MAIN_FORM) or (
+				tag in (_SYNONYM_FORMS_LIST, _SYNONYM_MAIN_LIST)
+				and (_hasRole(obj, "LIST") or _hasRole(obj, "LISTITEM"))
+			):
+				clsList.insert(0, _EdSharpSynonymOverlay)
 			# EdSharpNG uses WinForms RichTextBox (RichEdit/MSFTEDIT). Depending on the NVDA
 			# backend/overlay, the reported class name can vary (or be generic).
 			windowClassName = getattr(obj, "windowClassName", None) or ""
@@ -422,7 +709,7 @@ class _EdSharpRichEditOverlay:
 				(_EdSharpTextInfoMixin, baseTextInfo),
 				{},
 			)
-			log.info(
+			log.debug(
 				"EdSharpNG spellcheck: TextInfo wrapped (%s)",
 				getattr(baseTextInfo, "__name__", str(baseTextInfo)),
 			)

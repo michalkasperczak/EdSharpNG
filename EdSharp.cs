@@ -59,7 +59,7 @@ public class App : WindowsFormsApplicationBase {
 // sobie 5.0.1 - czyli po instalacji nie bylo JAK sprawdzic, ktora wersje sie
 // ma.  Dla osoby niewidomej testujacej kolejne paczki to najwazniejsza
 // informacja w calym oknie About.
-public const string VersionString = "5.0.144";
+public const string VersionString = "5.0.145";
 // Sygnalista resolves only a plain HTTPS endpoint from the separately packaged
 // public/test resource file.  No fallback browser, mailto address or secret is
 // compiled into the client.
@@ -907,6 +907,10 @@ internal bool EmptyMatchReverse;
 	public int MarkdownReviewLastLinkRowStart = -1;
 	public bool MarkdownReviewAnnounceHeading = false;
 	public int MarkdownReviewViewRevision = -1;
+    internal List<int> PreviewParagraphs;
+    internal List<MdiFrame.MarkdownSectionHeading> SectionHeadings;
+    internal List<MdiFrame.MarkdownLink> NavigationLinks;
+    internal List<int> PreviewListTargets, PreviewItemTargets;
 	// When true, the preview is "detached": caret changes in the preview are
 	// NOT synced back to the editor, and on leaving the preview the editor
 	// caret is restored to where it was when the detached preview was entered.
@@ -1003,6 +1007,10 @@ rtb.Dock = DockStyle.Fill;
 rtb.Multiline = true;
 rtb.TextChanged += delegate {
     ++TextRevision;
+    SectionHeadings = null;
+    NavigationLinks = null;
+    DocumentNavigationLastOffset = -1;
+    PreviewParagraphs = PreviewListTargets = PreviewItemTargets = null;
     // Keep maps on Escape, release them once the underlying text changes.
     if (!MarkdownReviewMode) {
         MarkdownReviewSourceToView = MarkdownReviewViewToSource = null;
@@ -2519,7 +2527,7 @@ this.KeyPreview = true;
 // actual edit control, so the screen reader loses the caret until the user
 // re-enters the window or toggles preview (double Escape). Force focus back
 // onto the active child's real edit control.
-this.Deactivate += delegate { ++searchTicket; ++paragraphTicket; };
+this.Deactivate += delegate { ++searchTicket; ++paragraphTicket; ++modeAnnouncement; };
 this.Activated += delegate(object o, EventArgs e) {
 FocusChildEditControl();
 };
@@ -2650,6 +2658,7 @@ return true;
 } // HandleRedoAliasKey method
 
 public bool ProcessCmdKey_Helper(ref Message msg, Keys keyData) {
+++modeAnnouncement;
 // BEZPIECZNIK PRAWEGO ALTA (jego polecenie 13.09.2026: "zrob taki bezpiecznik,
 // zeby lewy Alt Ctrl zawsze byl mozliwy i nie kolidowal z polskimi literami z
 // prawym Altem").
@@ -2709,7 +2718,7 @@ if (reviewKeyCode == Keys.Up || reviewKeyCode == Keys.Down || reviewKeyCode == K
 }
 }
 if (HandleMarkdownReviewKey(keyData)) return true;
-if (ShouldLetMarkdownReviewViewHandleNativeNavigation(keyData)) return false;
+// Paragraph keys follow the same command map in both views.
 if (HandleEditorFormattingKey(keyData)) return true;
 ToolStripMenuItem menuItem;
 // GOLY F9 I SHIFT+F9 ZWOLNIONE (jego decyzja 03.09.2026 01:42: "Z tego
@@ -2912,6 +2921,7 @@ return String.Format(JezykInterfejsu.Wybierz("Line {0}   Column {1}   Percent{2}
 
 public void SetStatusAddress(object sender, EventArgs e) {
 if (sender != null && !this.bCommandComplete) return;
+if (sender != null && Child != null && Child.MarkdownReviewSync) return;
 if (sender is HomerRichTextBox && (this.Child == null || sender != this.Child.RTB)) return;
 if (this.Child == null) {
 SetStatus("");
@@ -5621,11 +5631,8 @@ hl.Sort();
 HomerList hlLines = new HomerList();
 foreach (string sIndex in hl) {
 iIndex = Int32.Parse(sIndex);
-int iRow = rtb.GetLineFromCharIndex(iIndex);
-iStart = rtb.GetFirstCharIndexFromLine(iRow);
-iEnd = rtb.GetFirstCharIndexFromLine(iRow + 1);
-if (iEnd == -1) iEnd = rtb.TextLength;
-sLine = rtb.GetRange(iStart, iEnd).Trim();
+int iRow = rtb.GetLineFromCharIndex(Math.Min(iIndex,rtb.TextLength));
+sLine = rtb.NavigationLine(iRow);
 hlLines.Add(sLine);
 }
 string[] aDisplay = hlLines.ToArray();
@@ -5641,7 +5648,7 @@ break;
 }
 //Dialog.Show(iDefault);
 
-sResult = Dialog.PickBookmark("Bookmarks", aValues, aDisplay, iDefault, sFile);
+sResult = Dialog.PickBookmark(JezykInterfejsu.Wybierz("Bookmarks","Zakładki"), aValues, aDisplay, iDefault, sFile);
 if (sResult.Length == 0) return;
 }
 
@@ -5790,7 +5797,7 @@ string[] aRowShow = new string[listRows.Count];
 for (int i = 0; i < listRows.Count; i++) {
 aRowValues[i] = listRows[i].ToString();
 // TRESC PRZED WSPOLRZEDNA, jak wszedzie w tym programie: nazwa, potem wiersz.
-aRowShow[i] = listNames[i] + ", line " + (listRows[i] + 1);
+aRowShow[i] = listNames[i] + JezykInterfejsu.Wybierz(", line ",", wiersz ") + (listRows[i] + 1);
 }
 
 int iRowNow = rtb.GetLineFromCharIndex(rtb.Index);
@@ -5800,12 +5807,12 @@ if (listRows[i] >= iRowNow) {iDefaultNamed = i; break;}
 }
 if (iDefaultNamed < 0) iDefaultNamed = listRows.Count - 1;
 
-string sPickedRow = Dialog.PickNamedBookmark("Named Bookmarks", aRowValues, aRowShow, iDefaultNamed, sFile);
+string sPickedRow = Dialog.PickNamedBookmark(JezykInterfejsu.Wybierz("Named Bookmarks","Nazwane zakładki"), aRowValues, aRowShow, iDefaultNamed, sFile);
 if (sPickedRow == null || sPickedRow.Length == 0) return;
 int iRowGo;
 if (!Int32.TryParse(sPickedRow.Trim(), out iRowGo)) return;
 if (iRowGo < 0) iRowGo = 0;
-if (iRowGo > rtb.Lines.Length - 1) iRowGo = rtb.Lines.Length - 1;
+iRowGo = Math.Min(iRowGo,rtb.GetLineFromCharIndex(rtb.TextLength));
 rtb.Index = rtb.GetFirstCharIndexFromLine(iRowGo);
 Util.Say(rtb.RowText);
 }
@@ -6286,7 +6293,7 @@ GoToMarkdownList(rtb, menuItem == menuNavigateNextList);
 if (menuItem == menuNavigateLinkList) {
 if (child == null) return;
 if (child.MarkdownReviewMode) {
-AddMessage(PreviewReturnHint());
+AddMessage(JezykInterfejsu.Wybierz("In preview press F7 for the elements list or use K and Shift+K.", "W podglądzie naciśnij F7, aby otworzyć listę elementów, albo użyj K i Shift+K."));
 return;
 }
 ShowMarkdownLinkList(rtb);
@@ -6303,7 +6310,7 @@ ShowMarkdownLinkList(rtb);
 if (menuItem == menuNavigateNextLink || menuItem == menuNavigatePriorLink) {
 if (child == null) return;
 if (child.MarkdownReviewMode) {
-AddMessage(PreviewReturnHint());
+AddMessage(JezykInterfejsu.Wybierz("In preview press F7 for the elements list or use K and Shift+K.", "W podglądzie naciśnij F7, aby otworzyć listę elementów, albo użyj K i Shift+K."));
 return;
 }
 GoToMarkdownLink(rtb, menuItem == menuNavigateNextLink);
@@ -9929,7 +9936,7 @@ try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
 AddMessage(sText, true);
 } // AnnounceNavigateMessage method
 
-private int paragraphTicket;
+private int paragraphTicket, modeAnnouncement;
 
 // EdSharp paragraphs are separated by a whitespace run containing at least
 // two hard line breaks. Keep the same boundaries as App.MatchParagraph,
@@ -9975,8 +9982,35 @@ if (reverse) {
 }
 }
 
+private static List<int> PreviewTextStarts(string text) {
+var starts = new List<int>();
+bool atStart = true;
+for (int i=0; i<text.Length; i++) {
+    if (text[i]=='\n' || text[i]=='\r') atStart=true;
+    else if (atStart && !Char.IsWhiteSpace(text[i])) { starts.Add(i); atStart=false; }
+}
+return starts;
+}
+
 private void NavigateParagraph(bool reverse) {
 ++paragraphTicket;
+MdiChild doc = Child;
+if (doc.MarkdownReviewMode && doc.MarkdownReviewView != null) {
+    var view = doc.MarkdownReviewView;
+    // Use rendered positions, even for detached preview. The saved edit
+    // selection remains separate from the working caret.
+    int caret = view.SelectionStart;
+    int target = MarkdownReview_FindTarget(doc.PreviewParagraphs,caret,reverse);
+    if (target < 0) {
+        doc.MarkdownReviewAnnounceHeading = false;
+        AddMessage(reverse ? JezykInterfejsu.Wybierz("Top!", "Początek!") :
+            JezykInterfejsu.Wybierz("Bottom!", "Koniec!"));
+        return;
+    }
+    view.Select(target,0);
+    Win32.SendMessage(view.Handle,0x00B7,0,0);
+    return;
+}
 HomerRichTextBox box = Child.RTB;
 int start, end;
 bool boundary;
@@ -11488,6 +11522,8 @@ string sText = snapshot ?? rtb.GetRange(0, rtb.TextLength);
 	child.MarkdownReviewHeadings = headings;
 	child.MarkdownReviewLists = lists;
 	child.MarkdownReviewListItems = items;
+    child.PreviewListTargets = MarkdownReview_ShiftPastListMarkers(sText, lists, MarkdownReviewKind.List);
+    child.PreviewItemTargets = MarkdownReview_ShiftPastListMarkers(sText, items, MarkdownReviewKind.ListItem);
 	child.MarkdownReviewLinks = links;
 	child.MarkdownReviewTables = tables;
 	} // MarkdownReview_EnsureCache method
@@ -11585,10 +11621,7 @@ string sText = snapshot ?? rtb.GetRange(0, rtb.TextLength);
 			break;
 			}
 			}
-			if (iClose < 0) {
-			i = iBracket + 1;
-			continue;
-			}
+			if (iClose < 0) break; // No unescaped closing bracket in the remaining text.
 
 			int iTextEnd = iClose;
 
@@ -12153,7 +12186,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 				AddMessage(sMessage, true);
 				} // AnnounceSectionMoveMessage method
 
-				private class MarkdownSectionHeading {
+				internal class MarkdownSectionHeading {
 				public int Start;
 				public int Level;
 				public string Title;
@@ -12226,14 +12259,26 @@ private bool HandleFileSlotKey(Keys keyData) {
 
 				private void GoToAdjacentMarkdownHeading(HomerRichTextBox rtb, bool bUp, bool bSameLevelOnly) {
 				if (rtb == null) return;
-				string sText = rtb.Text;
-				List<MarkdownSectionHeading> headings = GetMarkdownSectionHeadings(sText);
-				if (headings.Count == 0) {
+				MdiChild doc = Child;
+                if (doc == null || doc.RTB != rtb) return;
+                if (doc.SectionHeadings == null)
+                    doc.SectionHeadings = GetMarkdownSectionHeadings(rtb.GetRange(0,rtb.TextLength));
+                List<MarkdownSectionHeading> headings = doc.SectionHeadings;
+                if (headings.Count == 0) {
 				AddMessage(JezykInterfejsu.Wybierz("No headings!", "Brak nagłówków!"));
 				return;
 				}
 
 				int iCurrent = rtb.Index;
+                bool preview = doc.MarkdownReviewMode && doc.MarkdownReviewView != null &&
+                    doc.MarkdownReviewViewToSource != null && doc.MarkdownReviewSourceToView != null;
+                if (preview) {
+                    int viewPosition = doc.MarkdownReviewView.SelectionStart;
+                    iCurrent = doc.MarkdownReviewViewToSource[Math.Min(viewPosition,doc.MarkdownReviewViewToSource.Length-1)];
+                    int here = GetCurrentMarkdownSectionHeadingIndex(headings,iCurrent);
+                    if (here >= 0 && doc.MarkdownReviewSourceToView[headings[here].Start] == viewPosition)
+                        iCurrent = headings[here].Start;
+                }
 
 				// "Same level" means the level of the section the cursor sits in.
 				// Before the first heading of the file there is no such section,
@@ -12246,7 +12291,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 
 				int iTarget = -1;
 				if (bUp) {
-				for (int i = headings.Count - 1; i >= 0; i--) {
+				for (int i = GetCurrentMarkdownSectionHeadingIndex(headings,iCurrent-1); i >= 0; i--) {
 				if (headings[i].Start >= iCurrent) continue;
 				if (bSameLevelOnly && headings[i].Level != iWantLevel) continue;
 				iTarget = i;
@@ -12258,7 +12303,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 				}
 				}
 				else {
-				for (int i = 0; i < headings.Count; i++) {
+				for (int i = GetCurrentMarkdownSectionHeadingIndex(headings,iCurrent)+1; i < headings.Count; i++) {
 				if (headings[i].Start <= iCurrent) continue;
 				if (bSameLevelOnly && headings[i].Level != iWantLevel) continue;
 				iTarget = i;
@@ -12270,7 +12315,11 @@ private bool HandleFileSlotKey(Keys keyData) {
 				}
 				}
 
-				rtb.Index = headings[iTarget].Start;
+				if (preview) {
+                    doc.MarkdownReviewAnnounceHeading = false;
+                    doc.MarkdownReviewView.Select(doc.MarkdownReviewSourceToView[headings[iTarget].Start],0);
+                    Win32.SendMessage(doc.MarkdownReviewView.Handle,0x00B7,0,0);
+                } else rtb.Index = headings[iTarget].Start;
 				// Announce the heading TEXT and then its level, e.g.
 				// "Installation, heading 3".  Nothing else.
 				// History of this wording, so it is not "fixed" back by mistake:
@@ -12358,8 +12407,9 @@ private bool HandleFileSlotKey(Keys keyData) {
 				MdiChild child = this.Child;
 				if (child == null) return;
 
-				string sText = rtb.Text ?? "";
-				List<MarkdownSectionHeading> headings = GetMarkdownSectionHeadings(sText);
+				if (child.SectionHeadings == null)
+                    child.SectionHeadings = GetMarkdownSectionHeadings(rtb.GetRange(0,rtb.TextLength));
+                List<MarkdownSectionHeading> headings = child.SectionHeadings;
 				if (headings.Count == 0) {
 				// His decision: only a message, no empty window to escape from.
 				AddMessage(JezykInterfejsu.Wybierz("No headings!", "Brak nagłówków!"));
@@ -12374,27 +12424,24 @@ private bool HandleFileSlotKey(Keys keyData) {
 				// walks up the open branch instead of assuming level == depth.
 				LbcDialog dlg = new LbcDialog(JezykInterfejsu.Wybierz("Document Navigation", "Nawigacja po dokumencie"), App.Frame);
 				TreeView tv = dlg.addTreeView(JezykInterfejsu.Wybierz("Enter goes to the heading", "Enter przechodzi do nagłówka"));
+                tv.AccessibleName = JezykInterfejsu.Wybierz("Headings","Nagłówki");
 				dlg.setHelpDetail(tv, JezykInterfejsu.Wybierz("Keys: Up and Down Arrow move, Right Arrow expands a heading, Left Arrow collapses it or goes to the parent, typing letters jumps to a heading starting with them, Enter goes to the selected heading in the text, Escape closes without moving. The tree reopens where you left it.", "Klawisze: Strzałka w górę i w dół przesuwa, strzałka w prawo rozwija nagłówek, strzałka w lewo zwija go albo przechodzi do elementu nadrzędnego; wpisanie liter przechodzi do nagłówka zaczynającego się od nich. Enter przechodzi do zaznaczonego nagłówka w tekście, Escape zamyka bez przemieszczania. Drzewo otwiera się ponownie w ostatnim miejscu."));
 
 				List<TreeNode> nodes = new List<TreeNode>();
-				List<int> nodeLevels = new List<int>();
+				Stack<int> branch = new Stack<int>();
 				tv.BeginUpdate();
 				for (int i = 0; i < headings.Count; i++) {
 				MarkdownSectionHeading heading = headings[i];
 				TreeNode node = new TreeNode(GetDocumentNavigationNodeLabel(heading));
 				node.Tag = heading.Start;
 
-				TreeNode parent = null;
-				for (int j = nodes.Count - 1; j >= 0; j--) {
-				if (nodeLevels[j] < heading.Level) {parent = nodes[j]; break;}
-				}
-				if (parent == null) tv.Nodes.Add(node);
-				else parent.Nodes.Add(node);
-
-				nodes.Add(node);
-				nodeLevels.Add(heading.Level);
-				}
-				// Start fully expanded so Down Arrow alone walks the whole document;
+				while (branch.Count > 0 && headings[branch.Peek()].Level >= heading.Level) branch.Pop();
+                if (branch.Count == 0) tv.Nodes.Add(node);
+                else nodes[branch.Peek()].Nodes.Add(node);
+                nodes.Add(node);
+                branch.Push(i);
+                }
+                // Start fully expanded so Down Arrow alone walks the whole document;
 				// collapsing is the user's choice, not a state we impose.
 				tv.ExpandAll();
 				tv.EndUpdate();
@@ -12420,8 +12467,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 				ev.Handled = true; ev.SuppressKeyPress = true;
 				Form frmHost = tv.FindForm();
 				if (frmHost == null) return;
-				frmHost.DialogResult = DialogResult.OK;
-				frmHost.Close();
+				if (frmHost.AcceptButton != null) frmHost.AcceptButton.PerformClick();
 				};
 
 				bool bOk = dlg.runOkCancel();
@@ -12435,7 +12481,7 @@ private bool HandleFileSlotKey(Keys keyData) {
 				if (iTarget >= 0) child.DocumentNavigationLastOffset = iTarget;
 				if (!bOk || iTarget < 0) return;
 
-				if (iTarget > sText.Length) iTarget = sText.Length;
+				if (iTarget > rtb.TextLength) iTarget = rtb.TextLength;
 				rtb.Index = iTarget;
 				// Announce exactly like the heading navigation commands do, so the two
 				// ways of reaching a heading sound identical: text, then level.
@@ -12454,20 +12500,20 @@ private bool HandleFileSlotKey(Keys keyData) {
 				string sDeferred = sMessage;
 				try {
 				App.Frame.BeginInvoke((MethodInvoker) delegate {
-				try {AnnounceSectionMoveMessage(sDeferred);} catch {}
+				try {if (Child == child && rtb.Index == iTarget && Win32.GetForegroundWindow() == Handle) AnnounceSectionMoveMessage(sDeferred);} catch {}
 				});
 				}
 				catch {AnnounceSectionMoveMessage(sMessage);}
 				} // ShowDocumentNavigationTree method
 
 				private static int GetCurrentMarkdownSectionHeadingIndex(List<MarkdownSectionHeading> headings, int iCurrent) {
-				int iHeading = -1;
-				for (int i = 0; i < headings.Count; i++) {
-				if (headings[i].Start <= iCurrent) iHeading = i;
-				else break;
-				}
-				return iHeading;
-				} // GetCurrentMarkdownSectionHeadingIndex method
+				int low=0, high=headings.Count;
+                while (low < high) {
+                    int mid = low+(high-low)/2;
+                    if (headings[mid].Start <= iCurrent) low=mid+1; else high=mid;
+                }
+                return low-1;
+                } // GetCurrentMarkdownSectionHeadingIndex method
 
 				private static int GetPreviousSiblingHeadingIndex(List<MarkdownSectionHeading> headings, int iHeading) {
 				int iLevel = headings[iHeading].Level;
@@ -12525,8 +12571,8 @@ private bool HandleFileSlotKey(Keys keyData) {
 				// maszynie potrafi byc zajety przez cudze okno systemowe i wtedy
 				// pomiar przez czytnik nie startuje.
 				private static string GetDocumentNavigationNodeLabel(MarkdownSectionHeading heading) {
-				if (heading == null) return "section";
-				return GetMarkdownSectionHeadingTitle(heading) + ", heading " + heading.Level;
+				if (heading == null) return JezykInterfejsu.Wybierz("Section","Sekcja");
+                return GetMarkdownSectionHeadingTitle(heading) + JezykInterfejsu.Wybierz(", heading ",", nagłówek ") + heading.Level;
 				} // GetDocumentNavigationNodeLabel method
 
 				// Every command that understands a "section" as a Markdown heading reads
@@ -12779,11 +12825,7 @@ iScan = iNewLine + 1;
 int iFirst = -1;
 List<int[]> fences = MarkdownReview_FindFenceRanges(sText);
 for (int i = 0; i < lines.Count; i++) {
-bool bInFence = false;
-for (int j = 0; j < fences.Count; j++) {
-if (lineStarts[i] >= fences[j][0] && lineStarts[i] < fences[j][1]) {bInFence = true; break;}
-}
-if (bInFence) continue;
+if (MarkdownReview_IsIndexInRangesSorted(fences,lineStarts[i])) continue;
 if (IsMarkdownContentsEntryLine(lines[i])) {iFirst = i; break;}
 }
 if (iFirst < 0) return false;
@@ -12934,7 +12976,7 @@ return;
 }
 
 if (!bHave) {
-if (headings.Count == 0) AddMessage("No headings!");
+if (headings.Count == 0) AddMessage(JezykInterfejsu.Wybierz("No headings!","Brak nagłówków!"));
 else AddMessage(JezykInterfejsu.Wybierz("No contents yet, press Alt+Shift+T to create it!", "Nie ma jeszcze spisu treści; naciśnij Alt+Shift+T, aby go utworzyć!"));
 return;
 }
@@ -13039,11 +13081,7 @@ return sLabel.Length > 0;
 } // IsMarkdownFootnoteDefinitionLine method
 
 private static bool IsMarkdownIndexInFence(List<int[]> fences, int iIndex) {
-if (fences == null) return false;
-for (int i = 0; i < fences.Count; i++) {
-if (iIndex >= fences[i][0] && iIndex < fences[i][1]) return true;
-}
-return false;
+return MarkdownReview_IsIndexInRangesSorted(fences,iIndex);
 } // IsMarkdownIndexInFence method
 
 // Znaczniki przypisow W TEKSCIE.  Blok kodu pomijamy tym samym parserem
@@ -13417,7 +13455,7 @@ AddMessage(bImage ? JezykInterfejsu.Wybierz("Image inserted", "Wstawiono obraz")
 // formatowaniem, a F2 otwiera okienko edycji tytulu i adresu.  Systemowy cykl
 // okien MdiClient odebralismy temu klawiszowi w 5.0.52 - bez tego lista nie
 // mialaby szansy sie otworzyc, bo WinForms bral chord przed nasza tablica.
-private class MarkdownLink {
+internal class MarkdownLink {
 public int Start;      // pierwszy znak calego odsylacza (przy obrazku wykrzyknik)
 public int End;        // za ostatnim znakiem odsylacza
 public int TextStart;  // pierwszy znak TRESCI (przy golym adresie rowny Start)
@@ -13436,6 +13474,13 @@ public bool Inline;    // postac [tresc](adres); false dla golego adresu
 //
 // Bloki kodu sa pomijane: tam adres jest przykladem w tekscie, a nie
 // odsylaczem - ta sama bramka, co przy naglowkach, przypisach i komentarzach.
+private List<MarkdownLink> NavigationLinksFor(HomerRichTextBox box) {
+    MdiChild doc=Child;
+    if (doc==null || doc.RTB!=box) return GetMarkdownLinks(box.Text);
+    if (doc.NavigationLinks==null) doc.NavigationLinks=GetMarkdownLinks(box.GetRange(0,box.TextLength));
+    return doc.NavigationLinks;
+}
+
 private static List<MarkdownLink> GetMarkdownLinks(string sText) {
 List<MarkdownLink> links = new List<MarkdownLink>();
 if (String.IsNullOrEmpty(sText)) return links;
@@ -13494,6 +13539,7 @@ return links;
 private static void AddMarkdownBareLinksFromLine(string sLine, int iLineStart, List<MarkdownLink> links, List<int[]> inlineLinks) {
 if (String.IsNullOrEmpty(sLine)) return;
 try {
+int firstOnLine = links.Count;
 Regex[] aRegex = new Regex[] {MarkdownAutoLinkRegex, MarkdownBareUrlRegex, MarkdownWwwUrlRegex, MarkdownMailAddressRegex};
 foreach (Regex rx in aRegex) {
 bool bMail = (rx == MarkdownMailAddressRegex);
@@ -13504,7 +13550,8 @@ if (MarkdownReview_IsIndexInAnyInlineLinkSpan(inlineLinks, iStart)) continue;
 // Jeden adres nie moze wejsc dwa razy: wyrazenie na <adres> i wyrazenie
 // na goly adres trafiaja w to samo miejsce, tylko z innym poczatkiem.
 bool bDuplikat = false;
-foreach (MarkdownLink existing in links) {
+for (int j=firstOnLine;j<links.Count;j++) {
+MarkdownLink existing=links[j];
 if (iStart >= existing.Start && iStart < existing.End) {bDuplikat = true; break;}
 }
 if (bDuplikat) continue;
@@ -13682,8 +13729,8 @@ private void ShowMarkdownLinkList(HomerRichTextBox rtb) {
 if (rtb == null) return;
 
 while (true) {
-string sText = rtb.Text ?? "";
-List<MarkdownLink> links = GetMarkdownLinks(sText);
+string sText = null;
+List<MarkdownLink> links = NavigationLinksFor(rtb);
 if (links.Count == 0) {
 AddMessage(JezykInterfejsu.Wybierz("No links!", "Brak łączy!"));
 return;
@@ -13708,6 +13755,7 @@ lsShow.Add(GetMarkdownLinkListLine(link));
 
 LbcDialog dlg = new LbcDialog(JezykInterfejsu.Wybierz("Links", "Łącza"), this);
 ListBox lst = dlg.addListBox(lsShow, "", "");
+lst.AccessibleName = dlg.form.Text;
 dlg.setHelpDetail(lst, JezykInterfejsu.Wybierz("Keys: Left Arrow reads the web address and the line number, Control+C copies the link as Markdown, Control+Shift+C copies it as a formatted link, F2 edits the title and address, Enter goes to the link in the text, Escape closes the list.", "Klawisze: Strzałka w lewo odczytuje adres internetowy i numer wiersza, Control+C kopiuje łącze jako Markdown, Control+Shift+C kopiuje je jako sformatowane łącze, F2 edytuje tytuł i adres, Enter przechodzi do łącza w tekście, Escape zamyka listę."));
 // Znacznik mowi okienku Lbc, zeby ODDALO nam Control+C: jego domyslna
 // obsluga skopiowala by widoczny wiersz listy razem z numerem wiersza,
@@ -13730,10 +13778,10 @@ if (ev.KeyData == Keys.Left) {
 // nie Util.Say: dopowiedzenie na liscie musi przejsc nawet przy wyciszeniu
 // dodatkowych komunikatow - tak samo jak na liscie przypisow i zakladek.
 ev.Handled = true; ev.SuppressKeyPress = true;
-Say.sayForced(GetMarkdownLinkAddressSpeech(link, GetTextLineNumberAtIndex(sText, link.Start)));
+Say.sayForced(GetMarkdownLinkAddressSpeech(link, GetTextLineNumberAtIndex(sText ?? (sText=rtb.Text), link.Start)));
 }
 else if (ev.KeyData == (Keys.Control | Keys.C)) {
-string sMarkup = GetMarkdownLinkMarkup(link, sText);
+string sMarkup = GetMarkdownLinkMarkup(link, sText ?? (sText=rtb.Text));
 if (sMarkup.Length == 0) AddMessage(JezykInterfejsu.Wybierz("Nothing to copy!", "Nie ma czego skopiować!"));
 else if (!Util.SetClipboardText(sMarkup)) AddMessage(JezykInterfejsu.Wybierz("Clipboard is busy, link not copied!", "Schowek jest zajęty, łącze nie zostało skopiowane!"));
 else AddMessage(JezykInterfejsu.Wybierz("Copied as Markdown", "Skopiowano jako Markdown"));
@@ -13777,7 +13825,7 @@ MarkdownLink pick = links[iPicked];
 // skoku po wyroznieniach: czytnik ma przeczytac tresc, nie znaki skladni.
 int iAt = pick.TextStart;
 if (iAt < 0) iAt = 0;
-if (iAt > sText.Length) iAt = sText.Length;
+if (iAt > rtb.TextLength) iAt = rtb.TextLength;
 rtb.Index = iAt;
 Util.Say(GetMarkdownLinkSpeech(pick));
 return;
@@ -14682,6 +14730,7 @@ string[] aFootShow = lsShow.ToArray();
 // nalezy - dokladnie odwrotnie niz na liscie zakladek zwyklych.
 LbcDialog dlgFoot = new LbcDialog(JezykInterfejsu.Wybierz("Footnotes", "Przypisy"), this);
 ListBox lstFoot = dlgFoot.addListBox(new List<string>(aFootShow), "", "");
+lstFoot.AccessibleName = dlgFoot.form.Text;
 dlgFoot.setHelpDetail(lstFoot, JezykInterfejsu.Wybierz("Keys: Left Arrow reads the sentence line where the footnote marker is, Enter goes to the marker in the text, Escape closes the list.", "Klawisze: Strzałka w lewo odczytuje wiersz zdania ze znacznikiem przypisu, Enter przechodzi do znacznika w tekście, Escape zamyka listę."));
 LbcDialog.selectOnly(lstFoot, 0);
 
@@ -15176,8 +15225,7 @@ return s;
 // poczatek, i szukalby odsylacza, ktory juz czytal.
 private void GoToMarkdownLink(HomerRichTextBox rtb, bool bForward) {
 if (rtb == null) return;
-string sText = rtb.Text ?? "";
-List<MarkdownLink> links = GetMarkdownLinks(sText);
+List<MarkdownLink> links = NavigationLinksFor(rtb);
 if (links.Count == 0) {
 AddMessage(JezykInterfejsu.Wybierz("No links!", "Brak łączy!"));
 return;
@@ -15357,8 +15405,8 @@ return starts;
 private static string GetMarkdownEmphasisKind(MarkdownEmphasis note) {
 if (note == null) return "";
 if (note.Level >= 3) return JezykInterfejsu.Wybierz("bold italic", "pogrubienie i kursywa");
-if (note.Level == 2) return "bold";
-return "italic";
+if (note.Level == 2) return JezykInterfejsu.Wybierz("bold","pogrubienie");
+return JezykInterfejsu.Wybierz("italic","kursywa");
 } // GetMarkdownEmphasisKind method
 
 // Skok do nastepnego albo poprzedniego wyroznienia.  Bez zawijania, tak jak
@@ -15410,8 +15458,8 @@ Util.Say(sBody + ", " + GetMarkdownEmphasisKind(found));
 // przenosi miedzy listami, a wewnatrz listy pracuje zwykla strzalka.
 private void GoToMarkdownList(HomerRichTextBox rtb, bool bForward) {
 if (rtb == null) return;
-string sText = rtb.Text ?? "";
-List<int> starts = GetMarkdownListStarts(sText);
+MarkdownReview_EnsureCache(Child);
+List<int> starts = Child.MarkdownReviewLists;
 if (starts.Count == 0) {
 AddMessage(JezykInterfejsu.Wybierz("No lists!", "Brak list!"));
 return;
@@ -15442,8 +15490,13 @@ return;
 rtb.Index = starts[iFound];
 // Mowa mowi TRESC pierwszej pozycji i ile ich jest w tej liscie - sam
 // punktor nie powiedzialby niewidomemu nic o tym, gdzie wlasnie stanal.
-string sLine = GetTextLineAtIndex(sText, starts[iFound]).Trim();
-int iCount = CountMarkdownListItemsFrom(sText, starts[iFound]);
+string sLine = rtb.RowText.Trim();
+List<int> items = Child.MarkdownReviewListItems;
+int first = items.BinarySearch(starts[iFound]);
+if (first < 0) first = ~first;
+int after = iFound+1 < starts.Count ? items.BinarySearch(starts[iFound+1]) : items.Count;
+if (after < 0) after = ~after;
+int iCount = Math.Max(1,after-first);
 Util.Say(GetMarkdownPlainText(sLine) + String.Format(JezykInterfejsu.Wybierz(", list of {0} item(s)", ", lista {0} elementów"), iCount));
 } // GoToMarkdownList method
 
@@ -15548,19 +15601,17 @@ return sLine;
 
 				List<int[]> fences = MarkdownReview_FindFenceRanges(sText);
 
-				int iStart = 0;
+				int iStart = 0, fence = 0;
 				while (iStart <= sText.Length) {
 				int iNewLine = sText.IndexOf('\n', iStart);
 				int iEnd = (iNewLine >= 0) ? iNewLine : sText.Length;
 				string sLine = sText.Substring(iStart, iEnd - iStart);
 				if (sLine.EndsWith("\r")) sLine = sLine.Substring(0, sLine.Length - 1);
 
-				bool bInFence = false;
-				for (int i = 0; i < fences.Count; i++) {
-				if (iStart >= fences[i][0] && iStart < fences[i][1]) {bInFence = true; break;}
-				}
+				while (fence < fences.Count && fences[fence][1] <= iStart) fence++;
+                bool bInFence = fence < fences.Count && iStart >= fences[fence][0];
 
-				int iLevel;
+                int iLevel;
 				string sTitle;
 				if (!bInFence && TryGetMarkdownSectionHeadingLine(sLine, out iLevel, out sTitle)) {
 				headings.Add(new MarkdownSectionHeading {Start = iStart, Level = iLevel, Title = sTitle});
@@ -17194,52 +17245,44 @@ catch {}
 			rtb.Modified = true;
 			RefreshMarkdownReviewAfterEdit(child);
 			} // ClearFormattingShortcut method
-					private bool ShouldLetMarkdownReviewViewHandleNativeNavigation(Keys keyData) {
-			MdiChild child = this.Child;
-			if (child == null || !child.MarkdownReviewMode || child.MarkdownReviewView == null) return false;
-			Keys keyCode = keyData & Keys.KeyCode;
-			Keys modifiers = keyData & (Keys.Control | Keys.Shift | Keys.Alt);
-			return modifiers == Keys.Control && (keyCode == Keys.Up || keyCode == Keys.Down);
-			} // ShouldLetMarkdownReviewViewHandleNativeNavigation method
-
-	private static string MarkdownReview_GetKindName(MarkdownReviewKind kind) {
+					private static string MarkdownReview_GetKindName(MarkdownReviewKind kind) {
 	switch (kind) {
 	case MarkdownReviewKind.Heading:
-	return "heading";
+	return JezykInterfejsu.Wybierz("heading", "nagłówka");
 	case MarkdownReviewKind.List:
-	return "list";
+	return JezykInterfejsu.Wybierz("list", "listy");
 	case MarkdownReviewKind.ListItem:
-	return JezykInterfejsu.Wybierz("list item", "element listy");
+	return JezykInterfejsu.Wybierz("list item", "elementu listy");
 	case MarkdownReviewKind.Link:
-	return "link";
+	return JezykInterfejsu.Wybierz("link", "łącza");
 	case MarkdownReviewKind.Table:
-	return "table";
+	return JezykInterfejsu.Wybierz("table", "tabeli");
 	default:
-	return "item";
+	return JezykInterfejsu.Wybierz("item", "elementu");
 	}
 	} // MarkdownReview_GetKindName method
 
 	private static string MarkdownReview_GetKindPlural(MarkdownReviewKind kind) {
 	switch (kind) {
 	case MarkdownReviewKind.Heading:
-	return "headings";
+	return JezykInterfejsu.Wybierz("headings", "nagłówki");
 	case MarkdownReviewKind.List:
-	return "lists";
+	return JezykInterfejsu.Wybierz("lists", "listy");
 	case MarkdownReviewKind.ListItem:
 	return JezykInterfejsu.Wybierz("list items", "elementy listy");
 	case MarkdownReviewKind.Link:
-	return "links";
+	return JezykInterfejsu.Wybierz("links", "łącza");
 	case MarkdownReviewKind.Table:
-	return "tables";
+	return JezykInterfejsu.Wybierz("tables", "tabele");
 	default:
-	return "items";
+	return JezykInterfejsu.Wybierz("items", "elementy");
 	}
 	} // MarkdownReview_GetKindPlural method
 
 		private static List<MarkdownReviewInlineSpan> MarkdownReview_GetInlineStyleSpans(string sLine, int iListMarkerStart, int iListMarkerLength, out bool[] aHide) {
 		aHide = null;
 		List<MarkdownReviewInlineSpan> spans = new List<MarkdownReviewInlineSpan>();
-		if (String.IsNullOrEmpty(sLine)) return spans;
+		if (String.IsNullOrEmpty(sLine) || sLine.IndexOf("**",StringComparison.Ordinal) < 0) return spans;
 
 		int iLen = sLine.Length;
 		aHide = new bool[iLen];
@@ -17456,7 +17499,8 @@ MarkdownReview_ToggleCurrent(bWantNoSync);
 	}
 
 	if (this.KeyDescriber) {
-	string sDirection = bReverse ? JezykInterfejsu.Wybierz("previous", "poprzedniego") : JezykInterfejsu.Wybierz("next", "następnego");
+	bool feminine = kind==MarkdownReviewKind.List || kind==MarkdownReviewKind.Table;
+    string sDirection = bReverse ? JezykInterfejsu.Wybierz("previous", feminine?"poprzedniej":"poprzedniego") : JezykInterfejsu.Wybierz("next", feminine?"następnej":"następnego");
 	AddMessage(String.Format(JezykInterfejsu.Wybierz("Go to {0} {1}", "Przejdź do {0} {1}"), sDirection, MarkdownReview_GetKindName(kind)));
 	return true;
 	}
@@ -17752,13 +17796,15 @@ MarkdownReview_ToggleCurrent(bWantNoSync);
 	} // MarkdownReview_BuildLinkLabelAt method
 
 	private void MarkdownReview_Announce(string sMessage) {
-	// Speak the mode change authoritatively: cancel NVDA's pending speech (the
-	// focus change to/from the preview otherwise queues the control name and
-	// buries our word, which made the direction feel reversed) and force-speak
-	// via the global path so our label is the last, unambiguous thing heard.
+	// Let focus settle and discard obsolete announcements after rapid toggles.
 	if (Win32.GetForegroundWindow() != Handle) return;
-try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
-	AddMessage(sMessage, true);
+    MdiChild source = Child;
+    int request = ++modeAnnouncement;
+    BeginInvoke((MethodInvoker)delegate {
+        if (IsDisposed || request != modeAnnouncement || Child != source ||
+            Win32.GetForegroundWindow() != Handle) return;
+        AddMessage(sMessage, true);
+    });
 	} // MarkdownReview_Announce method
 
 	private void MarkdownReview_ToggleCurrent(bool bNoSync) {
@@ -17795,29 +17841,12 @@ try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
 	// editor caret to the preview caret.
 	child.MarkdownReviewSavedEditPos = rtb.SelectionStart;
 	child.MarkdownReviewSavedEditLength = rtb.SelectionLength;
-	try {
-	if (child.MarkdownReviewRtbSelectionHandler != null) rtb.SelectionChanged -= child.MarkdownReviewRtbSelectionHandler;
-	}
-	catch {}
-	child.MarkdownReviewRtbSelectionHandler = null;
-	child.MarkdownReviewNoSync = true;
-	MarkdownReview_Announce(JezykInterfejsu.Wybierz("Detached", "Odłączony"));
-	}
-	else {
-	// Detached -> synced: reattach the editor->preview sync and align the
-	// preview to the current editor caret.
-	child.MarkdownReviewNoSync = false;
-	if (child.MarkdownReviewRtbSelectionHandler == null) {
-	try {
-	EventHandler eh = delegate(object o, EventArgs e) {MarkdownReview_SyncViewToEdit(child);};
-	child.MarkdownReviewRtbSelectionHandler = eh;
-	rtb.SelectionChanged += eh;
-	}
-	catch {}
-	}
-	try {MarkdownReview_SyncViewToEdit(child);} catch {}
-	MarkdownReview_Announce(JezykInterfejsu.Wybierz("Synced", "Zsynchronizowany"));
-	}
+    }
+    // Both views need the same working caret for legacy navigation commands.
+    // Detached mode restores the saved selection on exit instead of committing it.
+    child.MarkdownReviewNoSync = bNoSync;
+    MarkdownReview_Announce(bNoSync ? JezykInterfejsu.Wybierz("Detached","Odłączony")
+        : JezykInterfejsu.Wybierz("Synced","Zsynchronizowany"));
 	} // MarkdownReview_SwitchSyncMode method
 
 	private void MarkdownReview_Enter(MdiChild child, bool bNoSync) {
@@ -17903,7 +17932,7 @@ MarkdownReview_Announce(JezykInterfejsu.Wybierz("Editing", "Edycja"));
 		try {child.MarkdownReviewView.Visible = true;} catch {}
 		}
 
-		if (child.MarkdownReviewRtbSelectionHandler == null && !child.MarkdownReviewNoSync) {
+		if (child.MarkdownReviewRtbSelectionHandler == null) {
 		try {
 		EventHandler eh = delegate(object o, EventArgs e) {MarkdownReview_SyncViewToEdit(child);};
 		child.MarkdownReviewRtbSelectionHandler = eh;
@@ -17947,7 +17976,6 @@ child.MarkdownReviewView.Visible = false;
 	private void MarkdownReview_SyncFromView(MdiChild child) {
 	if (child == null) return;
 	if (child.MarkdownReviewSync) return;
-	if (child.MarkdownReviewNoSync) return;
 	if (!child.MarkdownReviewMode) return;
 	if (child.MarkdownReviewView == null) return;
 	HomerRichTextBox rtb = child.RTB;
@@ -18039,22 +18067,20 @@ try {
 		int iLineEnd = iRowStart + sLine.Length;
 		if (iLineEnd < iRowStart) iLineEnd = iRowStart;
 
-		if (child.MarkdownReviewInlineLinks != null) {
-		foreach (int[] span in child.MarkdownReviewInlineLinks) {
-		if (span == null || span.Length < 6) continue;
-		if (span[0] < iRowStart || span[0] >= iLineEnd) continue;
-		if (span[0] <= iSourceIndex && iSourceIndex <= span[1]) {
-		sMessage = JezykInterfejsu.Wybierz("Link", "Łącze");
-		return true;
-		}
-		if (iSourceIndex >= iRowStart && iSourceIndex <= iLineEnd) {
-		sMessage = JezykInterfejsu.Wybierz("Link", "Łącze");
-		return true;
-		}
-		}
-		}
+		var links = child.MarkdownReviewInlineLinks;
+        if (links != null) {
+            int lo=0, hi=links.Count;
+            while (lo<hi) {
+                int mid=lo+(hi-lo)/2;
+                if (links[mid][0]<iRowStart) lo=mid+1; else hi=mid;
+            }
+            if (lo<links.Count && links[lo][0]<iLineEnd) {
+                sMessage=JezykInterfejsu.Wybierz("Link","Łącze");
+                return true;
+            }
+        }
 
-		string sUrl;
+        string sUrl;
 		int iOffset = iSourceIndex - iRowStart;
 		if (iOffset < 0) iOffset = 0;
 		if (MarkdownReview_TryGetLinkUrlFromLine(sLine, iOffset, out sUrl) || MarkdownReview_TryGetSingleUrlFromLine(sLine, out sUrl)) {
@@ -18128,7 +18154,7 @@ try {
 
 		int iRevision = child.TextRevision;
 		try {
-		if (child.MarkdownReviewViewRevision == iRevision &&
+		if (child.MarkdownReviewViewRevision == iRevision && child.PreviewParagraphs != null &&
 		child.MarkdownReviewSourceToView != null &&
 		child.MarkdownReviewSourceToView.Length == rtb.TextLength + 1 &&
 		child.MarkdownReviewViewToSource != null &&
@@ -18165,8 +18191,8 @@ MarkdownReview_EnsureCache(child, sSource);
 		try {
 		child.MarkdownReviewView.SuspendLayout();
 		try {
-child.MarkdownReviewView.Text = sViewText;
-		MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToView);
+child.PreviewParagraphs = PreviewTextStarts(sViewText);
+MarkdownReview_ApplyViewFormatting(child.MarkdownReviewView, sSource, aSourceToView, sViewText);
 		} finally { child.MarkdownReviewView.ResumeLayout(); }
 		child.MarkdownReviewViewRevision = iRevision;
 		}
@@ -18566,6 +18592,10 @@ aSourceToView = aMap;
 	// numerowane, spis tresci to tylko ich szczegolny przypadek).
 	// W bloku kodu nie ruszamy nic - tam "- " to zwykly tekst przykladu.
 	private static int MarkdownReview_SkipListMarkerAt(string sText, int iOffset) {
+    return MarkdownReview_AdjustListMarker(sText,iOffset,false);
+    }
+
+    private static int MarkdownReview_AdjustListMarker(string sText,int iOffset,bool outsideFence) {
 	if (String.IsNullOrEmpty(sText)) return iOffset;
 	if (iOffset < 0) iOffset = 0;
 	if (iOffset > sText.Length) iOffset = sText.Length;
@@ -18588,7 +18618,7 @@ aSourceToView = aMap;
 	if (!MarkdownReview_GetListMarkerSpan(sLine, out iMarkerStart, out iMarkerLength)) return iOffset;
 
 	try {
-	if (MarkdownReview_IsIndexInRangesSorted(MarkdownReview_FindFenceRanges(sText), iLineStart)) return iOffset;
+	if (!outsideFence && MarkdownReview_IsIndexInRangesSorted(MarkdownReview_FindFenceRanges(sText), iLineStart)) return iOffset;
 	}
 	catch {}
 
@@ -18608,131 +18638,98 @@ aSourceToView = aMap;
 	if (kind != MarkdownReviewKind.List && kind != MarkdownReviewKind.ListItem) return source;
 	if (String.IsNullOrEmpty(sText)) return source;
 	List<int> result = new List<int>();
-	foreach (int i in source) result.Add(MarkdownReview_SkipListMarkerAt(sText, i));
+	foreach (int i in source) result.Add(MarkdownReview_AdjustListMarker(sText, i, true));
 	MarkdownReview_SortUnique(result);
 	return result;
 	} // MarkdownReview_ShiftPastListMarkers method
 
-		private static void MarkdownReview_ApplyViewFormatting(RichTextBox rtb, string sSource, int[] aSourceToView) {
-		if (rtb == null) return;
-		if (String.IsNullOrEmpty(sSource)) return;
-		if (aSourceToView == null) return;
-		if (aSourceToView.Length != sSource.Length + 1) return;
+    private struct PreviewStyle {
+        internal int Start, End, ExtraPoints;
+        internal PreviewStyle(int start,int end,int points) { Start=start; End=end; ExtraPoints=points; }
+    }
 
-	int iSelStart = rtb.SelectionStart;
-	int iSelLength = rtb.SelectionLength;
+    // Only literal text and internally generated formatting enter the RTF stream.
+    private static void AppendPreviewLiteral(StringBuilder buffer,string text,int start,int end) {
+        for (int i=start;i<end;i++) {
+            char c=text[i];
+            if (c=='\n') buffer.Append(@"\par ");
+            else if (c=='\t') buffer.Append(@"\tab ");
+            else if (c<' ' || c>126) buffer.Append(@"\u").Append(unchecked((short)c).ToString(CultureInfo.InvariantCulture)).Append('?');
+            else {
+                if (c=='\\' || c=='{' || c=='}') buffer.Append('\\');
+                buffer.Append(c);
+            }
+        }
+    }
 
-	bool bInFence = false;
-		Font fontBase = rtb.Font;
-		if (fontBase == null) return;
-		Dictionary<int, Font> dFonts = new Dictionary<int, Font>();
-		Dictionary<string, Font> dInlineFonts = new Dictionary<string, Font>();
-		int nextLine = 0;
-while (nextLine < sSource.Length) {
-int iStart = nextLine;
-int lineEnd = sSource.IndexOf('\n',iStart);
-if (lineEnd < 0) lineEnd = sSource.Length;
-nextLine = lineEnd + 1;
-string sLine = sSource.Substring(iStart,lineEnd-iStart).TrimEnd('\r');
-if (MarkdownReview_IsFenceLine(sLine)) {
-		bInFence = !bInFence;
-		continue;
-		}
-		if (bInFence) continue;
+    private static bool TryPreviewStream(RichTextBox view,string text,List<PreviewStyle> styles) {
+        Font font=view.Font;
+        if (styles.Count<64 || !font.Style.Equals(FontStyle.Regular) || font.Name.Contains(";")) return false;
+        StringBuilder buffer=new StringBuilder(text.Length+256);
+        buffer.Append(@"{\rtf1\ansi\deff0\uc1{\fonttbl{\f0\fnil ");
+        AppendPreviewLiteral(buffer,font.Name,0,font.Name.Length);
+        int size=(int)Math.Round(font.SizeInPoints*2);
+        buffer.Append(@";}}\f0\fs").Append(size).Append(' ');
+        int pos=0;
+        foreach (PreviewStyle style in styles) {
+            AppendPreviewLiteral(buffer,text,pos,style.Start);
+            buffer.Append(@"{\b\fs").Append(size+2*style.ExtraPoints).Append(' ');
+            AppendPreviewLiteral(buffer,text,style.Start,style.End);
+            buffer.Append('}');
+            pos=style.End;
+        }
+        AppendPreviewLiteral(buffer,text,pos,text.Length);
+        try {
+            view.Rtf=buffer.Append('}').ToString();
+            // The navigation maps must refer to exactly the same UTF-16 offsets.
+            return view.Text==text;
+        }
+        catch (ArgumentException) { return false; }
+        catch (InvalidOperationException) { return false; }
+    }
 
-			int iLevel, iHeadingStart, iHeadingEnd;
-			if (MarkdownReview_TryGetHeadingSpan(sLine, out iLevel, out iHeadingStart, out iHeadingEnd)) {
-			float fSize = fontBase.Size;
-			switch (iLevel) {
-		case 1:
-		fSize += 6;
-		break;
-		case 2:
-		fSize += 4;
-		break;
-		case 3:
-		fSize += 2;
-		break;
-		default:
-		break;
-		}
-			try {
-			Font fontHeading;
-			if (!dFonts.TryGetValue(iLevel, out fontHeading)) {
-			fontHeading = new Font(fontBase.FontFamily, fSize, FontStyle.Bold);
-			dFonts[iLevel] = fontHeading;
-			}
-			int iSourceStart = iStart + iHeadingStart;
-			int iSourceEnd = iStart + iHeadingEnd;
-			if (iSourceStart < 0) iSourceStart = 0;
-			if (iSourceEnd < 0) iSourceEnd = 0;
-			if (iSourceStart > sSource.Length) iSourceStart = sSource.Length;
-			if (iSourceEnd > sSource.Length) iSourceEnd = sSource.Length;
-			int iViewStart = aSourceToView[iSourceStart];
-			int iViewEnd = aSourceToView[iSourceEnd];
-			int iViewLength = iViewEnd - iViewStart;
-			if (iViewLength > 0) {
-			if (iViewStart < 0) iViewStart = 0;
-			if (iViewStart > rtb.TextLength) iViewStart = rtb.TextLength;
-			if (iViewStart + iViewLength > rtb.TextLength) iViewLength = rtb.TextLength - iViewStart;
-			if (iViewLength > 0) {
-			rtb.Select(iViewStart, iViewLength);
-			rtb.SelectionFont = fontHeading;
-			}
-			}
-			}
-			catch {}
-			}
-
-			try {
-			int iMarkerStart = 0;
-			int iMarkerLength = 0;
-			bool bHasMarker = MarkdownReview_GetListMarkerSpan(sLine, out iMarkerStart, out iMarkerLength);
-			bool[] aHide;
-			List<MarkdownReviewInlineSpan> spans = MarkdownReview_GetInlineStyleSpans(sLine, (bHasMarker ? iMarkerStart : 0), (bHasMarker ? iMarkerLength : 0), out aHide);
-			foreach (MarkdownReviewInlineSpan span in spans) {
-			if (span == null) continue;
-			int iSourceStart = iStart + span.Start;
-			int iSourceEnd = iStart + span.End;
-			if (iSourceStart < 0) iSourceStart = 0;
-			if (iSourceEnd < 0) iSourceEnd = 0;
-			if (iSourceStart > sSource.Length) iSourceStart = sSource.Length;
-			if (iSourceEnd > sSource.Length) iSourceEnd = sSource.Length;
-			int iViewStart = aSourceToView[iSourceStart];
-			int iViewEnd = aSourceToView[iSourceEnd];
-			int iViewLength = iViewEnd - iViewStart;
-			if (iViewLength <= 0) continue;
-			if (iViewStart < 0) iViewStart = 0;
-			if (iViewStart > rtb.TextLength) iViewStart = rtb.TextLength;
-			if (iViewStart + iViewLength > rtb.TextLength) iViewLength = rtb.TextLength - iViewStart;
-			if (iViewLength <= 0) continue;
-			rtb.Select(iViewStart, iViewLength);
-			Font fontCurrent = rtb.SelectionFont;
-			if (fontCurrent == null) fontCurrent = fontBase;
-			FontStyle styleNew = fontCurrent.Style | span.Style;
-			string sKey = fontCurrent.FontFamily.Name + "|" + fontCurrent.Size.ToString(CultureInfo.InvariantCulture) + "|" + ((int) styleNew).ToString();
-			Font fontInline;
-			if (!dInlineFonts.TryGetValue(sKey, out fontInline)) {
-			fontInline = new Font(fontCurrent.FontFamily, fontCurrent.Size, styleNew);
-			dInlineFonts[sKey] = fontInline;
-			}
-			rtb.SelectionFont = fontInline;
-			}
-			}
-			catch {}
-		}
-
-	try {
-	rtb.Select(iSelStart, iSelLength);
-	}
-	catch {}
-
-		try {
-		foreach (Font f in dFonts.Values) if (f != null) f.Dispose();
-		foreach (Font f in dInlineFonts.Values) if (f != null) f.Dispose();
-		}
-		catch {}
-		} // MarkdownReview_ApplyViewFormatting method
+    private static void MarkdownReview_ApplyViewFormatting(RichTextBox view,string source,int[] map,string text) {
+        List<PreviewStyle> styles=new List<PreviewStyle>();
+        bool fence=false;
+        for (int start=0,end;start<source.Length;start=end+1) {
+            end=source.IndexOf('\n',start);
+            if (end<0) end=source.Length;
+            string line=source.Substring(start,end-start).TrimEnd('\r');
+            if (MarkdownReview_IsFenceLine(line)) { fence=!fence; continue; }
+            if (fence) continue;
+            int level,left,right;
+            if (MarkdownReview_TryGetHeadingSpan(line,out level,out left,out right)) {
+                if (map[start+right]>map[start+left])
+                    styles.Add(new PreviewStyle(map[start+left],map[start+right],Math.Max(0,8-2*level)));
+                continue; // Heading text is already bold.
+            }
+            if (line.IndexOf("**",StringComparison.Ordinal)<0) continue;
+            int marker,length;
+            bool list=MarkdownReview_GetListMarkerSpan(line,out marker,out length);
+            bool[] hidden;
+            foreach (MarkdownReviewInlineSpan span in MarkdownReview_GetInlineStyleSpans(line,list?marker:0,list?length:0,out hidden)) {
+                int first=map[start+span.Start],last=map[start+span.End];
+                if (styles.Count>0) first=Math.Max(first,styles[styles.Count-1].End);
+                if (last>first) styles.Add(new PreviewStyle(first,last,0));
+            }
+        }
+        if (!TryPreviewStream(view,text,styles)) {
+            view.Text=text;
+            Font basis=view.Font;
+            Dictionary<int,Font> fonts=new Dictionary<int,Font>();
+            try {
+                foreach (PreviewStyle style in styles) {
+                    Font font;
+                    if (!fonts.TryGetValue(style.ExtraPoints,out font))
+                        fonts[style.ExtraPoints]=font=new Font(basis.FontFamily,basis.SizeInPoints+style.ExtraPoints,FontStyle.Bold);
+                    view.Select(style.Start,style.End-style.Start);
+                    view.SelectionFont=font;
+                }
+            }
+            finally { foreach (Font font in fonts.Values) font.Dispose(); }
+        }
+        view.Select(0,0);
+    } // MarkdownReview_ApplyViewFormatting method
 
 	private void MarkdownReview_Navigate(MdiChild child, MarkdownReviewKind kind, bool bReverse) {
 	if (child == null) return;
@@ -18742,7 +18739,7 @@ if (MarkdownReview_IsFenceLine(sLine)) {
 	MarkdownReview_EnsureCache(child);
 	List<int> list = MarkdownReview_GetList(child, kind);
 	if (list == null || list.Count == 0) {
-	AddMessage(String.Format(JezykInterfejsu.Wybierz("No {0}!", "Brak {0}!"), MarkdownReview_GetKindPlural(kind)));
+	AddMessage(String.Format(JezykInterfejsu.Wybierz("No {0}!", "Nie znaleziono elementów typu „{0}”."), MarkdownReview_GetKindPlural(kind)));
 	return;
 	}
 
@@ -18750,30 +18747,29 @@ if (MarkdownReview_IsFenceLine(sLine)) {
 	// KURSOR ZA PUNKTOREM (zgloszenie 27.08.2026 21:33).  Cala lista celow jest
 	// korygowana RAZEM z pozycja biezaca, bo inaczej skok w tyl wracalby na
 	// punktor tej samej pozycji i komenda stalaby w miejscu.
-	List<int> aFixed = MarkdownReview_ShiftPastListMarkers(rtb.Text, list, kind);
+	List<int> aFixed = kind == MarkdownReviewKind.List ? child.PreviewListTargets :
+    kind == MarkdownReviewKind.ListItem ? child.PreviewItemTargets : list;
 	int iTarget = MarkdownReview_FindTarget(aFixed, iCurrent, bReverse);
 	if (iTarget < 0) {
-	AddMessage(String.Format(JezykInterfejsu.Wybierz(bReverse ? "No previous {0}!" : "No next {0}!", bReverse ? "Brak poprzedniego {0}!" : "Brak następnego {0}!"), MarkdownReview_GetKindName(kind)));
+	bool feminine = kind==MarkdownReviewKind.List || kind==MarkdownReviewKind.Table;
+    string missing = feminine ? (bReverse?"Brak poprzedniej {0}!":"Brak następnej {0}!") :
+        (bReverse?"Brak poprzedniego {0}!":"Brak następnego {0}!");
+    AddMessage(String.Format(JezykInterfejsu.Wybierz(bReverse ? "No previous {0}!" : "No next {0}!", missing), MarkdownReview_GetKindName(kind)));
 	return;
 	}
 
 	try {rtb.Select(iTarget, 0);} catch {}
 		string sMessage = MarkdownReview_FormatMessage(kind, child, rtb, iTarget);
-		try {if (Win32.IsNVDAActive()) Win32.NVDACancelSpeech();} catch {}
+
 		AddMessage(sMessage);
 		} // MarkdownReview_Navigate method
 
 	private static int MarkdownReview_FindTarget(List<int> list, int iCurrent, bool bReverse) {
-	if (list == null || list.Count == 0) return -1;
-	if (!bReverse) {
-	for (int i = 0; i < list.Count; i++) if (list[i] > iCurrent) return list[i];
-	return -1;
-	}
-	else {
-	for (int i = list.Count - 1; i >= 0; i--) if (list[i] < iCurrent) return list[i];
-	return -1;
-	}
-	} // MarkdownReview_FindTarget method
+    if (list == null || list.Count == 0) return -1;
+    int at = list.BinarySearch(iCurrent);
+    int target = at < 0 ? (~at) - (bReverse ? 1 : 0) : at + (bReverse ? -1 : 1);
+    return target >= 0 && target < list.Count ? list[target] : -1;
+    } // MarkdownReview_FindTarget method
 
 	private static List<int> MarkdownReview_GetList(MdiChild child, MarkdownReviewKind kind) {
 	switch (kind) {
@@ -18917,17 +18913,9 @@ if (MarkdownReview_IsFenceLine(sLine)) {
 	MarkdownReview_TryGetInlineLinkSpanAtIndex(child.MarkdownReviewInlineLinks, iTarget, out span) &&
 	span != null && span.Length >= 6 &&
 	iTarget >= span[2] && iTarget < span[3]) {
-	string sSource = "";
-	try {sSource = child.RTB.Text ?? "";} catch {sSource = "";}
-
-	string sText = "";
-	try {sText = sSource.Substring(span[2], span[3] - span[2]);} catch {sText = "";}
-	sText = MarkdownReview_CollapseWhitespace(sText);
-
-	string sDestRaw = "";
-	try {sDestRaw = sSource.Substring(span[4], span[5] - span[4]);} catch {sDestRaw = "";}
-
-		string sDest = MarkdownReview_NormalizeUrl(sDestRaw);
+	string sText = MarkdownReview_CollapseWhitespace(rtb.GetRange(span[2],span[3]));
+        string sDestRaw = rtb.GetRange(span[4],span[5]);
+        string sDest = MarkdownReview_NormalizeUrl(sDestRaw);
 	if (sDest.Length == 0) {
 	sDest = sDestRaw.Trim();
 	try {
@@ -19297,6 +19285,14 @@ private static extern IntPtr ReadRange(IntPtr handle, int message, IntPtr unused
 
 // RichEdit positions are UTF-16 offsets. EM_GETTEXTRANGE leaves the caret,
 // selection, undo stack and screen reader focus untouched.
+internal string NavigationLine(int row) {
+    if (row < 0) return "";
+    int from = GetFirstCharIndexFromLine(row);
+    if (from < 0) return "";
+    int to = GetFirstCharIndexFromLine(row+1);
+    return GetRange(from,to<0 ? TextLength : to).Trim();
+}
+
 public string GetRange(int iStart, int iEnd) {
 int length = iEnd - iStart;
 int total = TextLength;
@@ -20247,6 +20243,7 @@ else Array.Sort(aDisp, aVal);
 List<string> lNames = new List<string>(aDisp);
 LbcDialog dlg = new LbcDialog(sTitle, App.Frame);
 ListBox lst = dlg.addListBox(lNames, "", "");
+lst.AccessibleName = sTitle;
 LbcDialog.selectOnly(lst, iIndex);
 string sReturn = "";
 if (dlg.runOkCancel()) {
@@ -20413,6 +20410,7 @@ LbcDialog dlg = new LbcDialog(sTitle, App.Frame);
 // program.  Odkrywalnosc zostaje: setHelpDetail pokazuje klawisze w pomocy
 // F1 i wymawia je na zadanie przez Shift+F1.
 ListBox lst = dlg.addListBox(lDisp, "", "");
+lst.AccessibleName = sTitle;
 dlg.setHelpDetail(lst, JezykInterfejsu.Wybierz("Keys: Delete or Backspace removes the bookmark, Left Arrow previews the bookmarked line, Enter goes to the bookmark, Escape closes the list. Removing the last bookmark leaves the list open and empty.", "Klawisze: Delete lub Backspace usuwa zakładkę, Strzałka w lewo odczytuje wskazywany wiersz, Enter przechodzi do zakładki, Escape zamyka listę. Usunięcie ostatniej zakładki pozostawia listę otwartą i pustą."));
 LbcDialog.selectOnly(lst, iIndex);
 
@@ -20441,9 +20439,7 @@ if (!Int32.TryParse(lVal[iSel].Trim(), out iCharAt)) return;
 HomerRichTextBox rtbHere = (App.Frame.Child == null) ? null : App.Frame.Child.RTB;
 if (rtbHere == null) return;
 int iRowHere = rtbHere.GetLineFromCharIndex(iCharAt);
-string[] aLinesHere = rtbHere.Lines;
-string sRowHere = (iRowHere >= 0 && iRowHere < aLinesHere.Length)
-? (aLinesHere[iRowHere] ?? "").Trim() : "";
+string sRowHere = rtbHere.NavigationLine(iRowHere);
 // "Empty line" tym samym slowem co lista zakladek nazwanych nizej - dwa
 // rozne komunikaty na to samo zjawisko brzmialyby jak dwa rozne bledy.
 Say.sayForced(sRowHere.Length == 0 ? JezykInterfejsu.Wybierz("Empty line", "Pusty wiersz") : sRowHere);
@@ -20509,6 +20505,7 @@ LbcDialog dlg = new LbcDialog(sTitle, App.Frame);
 // PASEK STANU PUSTY, KLAWISZE POD F1 - ta sama zmiana i ten sam powod, co na
 // liscie zakladek zwyklych (jego zgloszenie 01.09.2026).
 ListBox lst = dlg.addListBox(lDisp, "", "");
+lst.AccessibleName = sTitle;
 dlg.setHelpDetail(lst, JezykInterfejsu.Wybierz("Keys: Delete or Backspace removes the named bookmark, Left Arrow reads the line it points to, Enter goes to the bookmark, Escape closes the list. Removing the last bookmark leaves the list open and empty.", "Klawisze: Delete lub Backspace usuwa nazwaną zakładkę, Strzałka w lewo odczytuje wskazywany wiersz, Enter przechodzi do zakładki, Escape zamyka listę. Usunięcie ostatniej zakładki pozostawia listę otwartą i pustą."));
 LbcDialog.selectOnly(lst, iIndex);
 
@@ -20529,12 +20526,11 @@ int iRowRead;
 if (!Int32.TryParse(lVal[iSel].Trim(), out iRowRead)) return;
 HomerRichTextBox rtbHere = (App.Frame.Child == null) ? null : App.Frame.Child.RTB;
 if (rtbHere == null) return;
-string[] aLinesHere = rtbHere.Lines;
-if (iRowRead < 0 || iRowRead >= aLinesHere.Length) {
+if (iRowRead < 0 || iRowRead > rtbHere.GetLineFromCharIndex(rtbHere.TextLength)) {
 Say.sayForced(JezykInterfejsu.Wybierz("This line is gone from the document", "Tego wiersza nie ma już w dokumencie"));
 return;
 }
-string sRowRead = (aLinesHere[iRowRead] ?? "").Trim();
+string sRowRead = rtbHere.NavigationLine(iRowRead);
 Say.sayForced(sRowRead.Length == 0 ? JezykInterfejsu.Wybierz("Empty line", "Pusty wiersz") : sRowRead);
 return;
 }
