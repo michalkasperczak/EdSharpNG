@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cc6a96ad86eca96a993a5c59e08b16a84fe6fe1c
+          ref: 16fd3279c783d9a74cae5f5e84dc8dcac2d948c4
           persist-credentials: false
       - name: Build and verify navigation
         shell: pwsh
