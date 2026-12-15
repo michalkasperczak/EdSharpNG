@@ -15,7 +15,8 @@ jobs:
       - name: Build and verify navigation
         shell: pwsh
         run: |
-          cmd.exe /c "BuildEdSharp.cmd /offline"
+          cmd.exe /c 'set "PSModulePath=%windir%\System32\WindowsPowerShell\v1.0\Modules" && BuildEdSharp.cmd /offline'
+          Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' -ErrorAction SilentlyContinue
           if ($LASTEXITCODE) { Get-Content BuildEdSharp.log -Tail 25; throw 'Build failed' }
           & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:FocusCheck.exe testy\test_tree_bookmarks.cs
           if ($LASTEXITCODE) { throw 'Test build failed' }
