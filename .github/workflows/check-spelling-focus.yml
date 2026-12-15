@@ -35,7 +35,7 @@ jobs:
           foreach($name in 'paragraph_layout','navigation_145','routes_145','update_checkpoint_unicode','documents_144'){
             & $csc /nologo /optimize+ /r:EdSharpNG.exe /r:Microsoft.VisualBasic.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll "/out:$name.exe" "testy\test_$name.cs"
             if($LASTEXITCODE){throw "compile $name"}
-            $argv=@("$env:RUNNER_TEMP\edsharp-$name")
+            $argv=@("$PWD\test-$name")
             if($name -ne 'update_checkpoint_unicode'){$argv+='pl'}
             & ".\$name.exe" @argv
             if($LASTEXITCODE){throw $name}
