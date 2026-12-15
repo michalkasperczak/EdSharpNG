@@ -45,11 +45,16 @@ static void DialogKey(Keys key,params int[] steps){
  var tree=picker as TreeView;
  int pick=steps[step++];
  if(tree!=null && pick>=0) tree.SelectedNode=tree.Nodes[pick];
- if(tree==null)throw new Exception("expected tree");
- Console.WriteLine("focus "+tree.Focused);
+ if(key==Keys.F7){
+   var errorsList=picker as ListBox;
+   if(errorsList==null || errorsList.Items.Count<2)throw new Exception("expected spelling list");
+   Check(errorsList.Focused,"spelling list focused");
+   errorsList.SelectedIndex=1;
+ }else if(tree==null)throw new Exception("expected tree");
+ Console.WriteLine("focus "+picker.Focused);
  var code=(IntPtr)(pick<0?Keys.Escape:Keys.Enter);
- if(!PostMessage(tree.Handle,256,code,(IntPtr)1))throw new Exception("post");
- PostMessage(tree.Handle,257,code,(IntPtr)0xC0000001L);
+ if(!PostMessage(picker.Handle,256,code,(IntPtr)1))throw new Exception("post");
+ PostMessage(picker.Handle,257,code,(IntPtr)0xC0000001L);
  }catch(Exception ex){Console.WriteLine(ex);errors++;dlg.DialogResult=DialogResult.Cancel;}
  if(step<steps.Length)t.Start();
  };
@@ -134,6 +139,26 @@ Console.WriteLine("length "+r.TextLength+" heads "+heads+" wrap "+r.WordWrap+" v
 Action<Keys> move=delegate(Keys k){Message m=new Message();if(!frame.ProcessCmdKey_Helper(ref m,k))throw new Exception(k.ToString());Application.DoEvents();};
 
 Action<string> inspect=delegate(string which){Console.WriteLine("CHECK "+which+" fg "+(Win32.GetForegroundWindow()==frame.Handle)+" active "+(Win32.GetActiveWindow()==frame.Handle)+" contains "+frame.ContainsFocus+" child "+child.ContainsFocus+" edit "+r.Focused+" preview "+(child.MarkdownReviewView!=null && child.MarkdownReviewView.Focused)+" visible "+r.Visible+" can "+r.CanFocus);};
+if(args.Length>2 && args[2]=="spelling"){
+ // Explicit opt-in. Never fall back to automating Microsoft Word.
+ if(!Pisownia.Dostepne())throw new Exception("Windows spelling service unavailable");
+ string bad="zzzzxxyyttrrqqww zzzvvppttkkffrr zzzxxyyqqkkmm";
+ if(Pisownia.Sprawdz(bad).Count<2)throw new Exception("expected at least two spelling errors");
+ int position=b.Length;
+ r.AppendText(bad);
+ for(int cycle=0;cycle<2;cycle++){
+   r.Select(position,cycle==0?bad.Length:0);
+   int originalStart=r.SelectionStart, originalLength=r.SelectionLength;
+   DialogKey(Keys.F7,-1);
+   Check(r.Focused && r.SelectionStart==originalStart && r.SelectionLength==originalLength,"cancel spelling restores selection and focus");
+   DialogKey(Keys.F6,heads-4);
+   Check(r.Focused && r.Index==b.ToString().IndexOf("# Program "+(heads-4)+"\n",StringComparison.Ordinal),"headings after spelling");
+   DialogKey(Keys.F6,-1);
+   Check(r.Focused,"focus after reopening and cancelling tree");
+ }
+ Check(r.Text==b.ToString()+bad,"spelling cancellation preserves text");
+ r.Text=b.ToString();r.Select(0,0);
+}
 for(int trial=0;trial<2;trial++){
  if(trial!=0){r.AppendText("x");r.Select(0,0);}
  Time("Escape",1,delegate {move(Keys.Escape);});
