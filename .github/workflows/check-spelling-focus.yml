@@ -15,6 +15,9 @@ jobs:
       - name: Build and verify navigation
         shell: pwsh
         run: |
+          # Use the installed UI Automation assemblies, including notification types.
+          $cmd = [IO.File]::ReadAllText("$PWD\BuildEdSharp.cmd")
+          [IO.File]::WriteAllText("$PWD\BuildEdSharp.cmd",($cmd -replace '(?m)^set "refDir=[^"]+"','set "refDir=%TEMP%\no-ref-pack"'),[Text.Encoding]::ASCII)
           cmd.exe /c 'set "PSModulePath=%windir%\System32\WindowsPowerShell\v1.0\Modules" && BuildEdSharp.cmd /offline'
           Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' -ErrorAction SilentlyContinue
           if ($LASTEXITCODE) { Get-Content BuildEdSharp.log -Tail 25; throw 'Build failed' }
